@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: blob:; object-src 'self' file:;">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>贝兹护眼 - 守护你的视力</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --green-dark: #2d5016;
+      --green-mid: #4a7c23;
+      --green-light: #8bc34a;
+      --green-pale: #e8f5e9;
+      --cream: #fefdf8;
+      --text: #333;
+      --text-light: #666;
+      --shadow: 0 2px 12px rgba(45,80,22,0.1);
+    }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid #e8f5e9;
+    }
+    .card h3 {
+      color: var(--green-dark);
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+    .card p {
+      color: var(--text-light);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Timer display */
+    .timer-display {
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .timer-circle {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--green-pale), #c8e6c9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      box-shadow: 0 4px 20px rgba(74,124,35,0.15);
+    }
+    .timer-circle .time {
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+    .timer-label {
+      font-size: 14px;
+      color: var(--text-light);
+      margin-bottom: 16px;
+    }
+    .timer-status {
+      font-size: 16px;
+      color: var(--green-mid);
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green-mid), var(--green-light));
+      color: white;
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(74,124,35,0.3);
+    }
+    .btn-secondary {
+      background: var(--green-pale);
+      color: var(--green-dark);
+    }
+    .btn-secondary:hover {
+      background: #c8e6c9;
+    }
+    .btn-group { display: flex; gap: 12px; justify-content: center; }
+
+    /* Exercise page */
+    .exercise-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .exercise-header h2 {
+      color: var(--green-dark);
+      font-size: 20px;
+    }
+    .exercise-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    /* Exercise detail / guide */
+    .exercise-guide {
+      max-width: 500px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .exercise-guide h2 {
+      color: var(--green-dark);
+      margin-bottom: 8px;
+    }
+    .exercise-guide .step-indicator {
+      color: var(--green-mid);
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+    .exercise-guide .instruction {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .exercise-guide .instruction .emoji {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+    .exercise-guide .instruction p {
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--text);
+    }
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #e8f5e9;
+      border-radius: 2px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .progress-bar .fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green-mid), var(--green-light));
+      transition: width 0.3s;
+    }
+
+    /* ===== Immersive Meditation Overlay ===== */
+    .immersive-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, #1a2e15 0%, #0a1408 100%);
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #d4e8c9;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+    .immersive-overlay.active { display: flex; opacity: 1; }
+    .immersive-close {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #d4e8c9;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.2s;
+    }
+    .immersive-close:hover { background: rgba(255,255,255,0.18); }
+
+    .breath-ring {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin-bottom: 40px;
+    }
+    .breath-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .breath-ring .ring-bg { fill: none; stroke: rgba(139,195,74,0.12); stroke-width: 2; }
+    .breath-ring .ring-fg {
+      fill: none;
+      stroke: rgba(174,213,129,0.75);
+      stroke-width: 2;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear;
+      filter: drop-shadow(0 0 8px rgba(139,195,74,0.4));
+    }
+    .breath-ring .pulse {
+      position: absolute;
+      inset: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(139,195,74,0.28) 0%, rgba(139,195,74,0) 70%);
+      animation: breathe 8s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.85); opacity: 0.6; }
+      50% { transform: scale(1.05); opacity: 1; }
+    }
+    .breath-ring .step-emoji {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 68px;
+      opacity: 0.9;
+      transition: opacity 0.6s;
+    }
+    .breath-ring .countdown {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 300;
+      color: rgba(212,232,201,0.5);
+      transform: translateY(90px);
+      letter-spacing: 2px;
+    }
+
+    .immersive-title {
+      font-size: 20px;
+      font-weight: 300;
+      letter-spacing: 3px;
+      color: rgba(212,232,201,0.7);
+      margin-bottom: 12px;
+    }
+    .immersive-step-label {
+      font-size: 12px;
+      color: rgba(212,232,201,0.4);
+      letter-spacing: 4px;
+      margin-bottom: 24px;
+    }
+    .immersive-text {
+      font-size: 17px;
+      line-height: 2;
+      color: rgba(232,245,233,0.9);
+      max-width: 520px;
+      text-align: center;
+      padding: 0 40px;
+      white-space: pre-line;
+      font-weight: 300;
+      letter-spacing: 1px;
+      transition: opacity 0.6s;
+    }
+
+    .immersive-controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-top: 32px;
+    }
+    .sound-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(212,232,201,0.8);
+      padding: 10px 18px;
+      border-radius: 22px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .sound-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .sound-btn.active {
+      background: rgba(139,195,74,0.25);
+      border-color: rgba(139,195,74,0.5);
+      color: #d4e8c9;
+    }
+    .immersive-skip {
+      background: none;
+      border: 1px solid rgba(255,255,255,0.15);
+      color: rgba(212,232,201,0.5);
+      padding: 6px 16px;
+      border-radius: 14px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      margin-top: 24px;
+    }
+    .immersive-skip:hover { color: #d4e8c9; border-color: rgba(255,255,255,0.3); }
+
+    /* Settings */
+    .settings-group {
+      margin-bottom: 24px;
+    }
+    .settings-group h3 {
+      color: var(--green-dark);
+      margin-bottom: 12px;
+      font-size: 15px;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: white;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .setting-row label {
+      font-size: 14px;
+      color: var(--text);
+    }
+    .setting-row input[type="number"] {
+      width: 60px;
+      padding: 6px 10px;
+      border: 1px solid #c8e6c9;
+      border-radius: 6px;
+      font-size: 14px;
+      text-align: center;
+    }
+    .setting-row select {
+      padding: 6px 12px;
+      border: 1px solid #c8e6c9;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    /* Toggle switch */
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+    }
+    .toggle input { display: none; }
+    .toggle .slider {
+      position: absolute;
+      inset: 0;
+      background: #ccc;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .toggle .slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+    .toggle input:checked + .slider {
+      background: var(--green-mid);
+    }
+    .toggle input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    /* Home page stats */
+    .stats-row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      flex: 1;
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 1px solid #e8f5e9;
+    }
+    .stat-card .number {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+    .stat-card .label {
+      font-size: 12px;
+      color: var(--text-light);
+      margin-top: 4px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #c8e6c9; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--green-light); }
+
+    /* Stats page */
+    .stats-section { margin-bottom: 20px; }
+    .vision-input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 16px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .vision-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .vision-input-group label {
+      font-size: 12px;
+      color: var(--text-light);
+    }
+    .vision-input-group input {
+      padding: 8px 12px;
+      border: 1px solid #c8e6c9;
+      border-radius: 8px;
+      font-size: 14px;
+      width: 120px;
+    }
+    .chart-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .chart-range-btn {
+      padding: 6px 14px !important;
+      font-size: 12px !important;
+    }
+    .chart-range-btn.active {
+      background: var(--green-mid) !important;
+      color: white !important;
+    }
+    .chart-legend {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 12px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-light);
+    }
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .legend-dot.left-eye { background: #4a7c23; }
+    .legend-dot.right-eye { background: #ff9800; }
+    #milestone-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .milestone-badge {
+      background: linear-gradient(135deg, #fff9c4, #fff176);
+      border: 1px solid #fdd835;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: #f57f17;
+      font-weight: 500;
+    }
+
+    /* Exercise cards with illustration */
+    .exercise-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid #e8f5e9;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .exercise-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(74,124,35,0.15);
+    }
+    .exercise-card .card-illustration {
+      width: 100%;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, var(--green-pale), #f1f8e9);
+      border-radius: 8px;
+    }
+    .exercise-card .card-illustration svg {
+      width: 80px;
+      height: 80px;
+    }
+    .exercise-card h4 {
+      color: var(--green-dark);
+      margin-bottom: 6px;
+    }
+    .exercise-card p {
+      color: var(--text-light);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .exercise-card .duration {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--green-mid);
+      font-weight: 600;
+    }
+
+    /* Vision test overlay */
+    .vision-test-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: white;
+      z-index: 1000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+    .vision-test-overlay.active { display: flex; }
+    .vision-test-header {
+      position: absolute;
+      top: 20px; left: 20px; right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .vision-test-header h3 { color: var(--green-dark); font-size: 16px; }
+    .vision-test-e {
+      font-family: "Arial Black", "Arial", sans-serif;
+      font-weight: 900;
+      color: #111;
+      line-height: 1;
+      user-select: none;
+    }
+    .vision-test-controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 30px;
+    }
+    .vision-test-controls .dir-btn {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: 2px solid var(--green-mid);
+      background: var(--green-pale);
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .vision-test-controls .dir-btn:hover {
+      background: var(--green-mid);
+      color: white;
+    }
+    .vision-test-info {
+      text-align: center;
+      max-width: 500px;
+    }
+    .vision-test-info h2 { color: var(--green-dark); margin-bottom: 12px; }
+    .vision-test-info p { color: var(--text-light); line-height: 1.8; margin-bottom: 12px; font-size: 14px; }
+    .vision-test-result {
+      text-align: center;
+      padding: 20px;
+    }
+    .vision-test-result h2 { color: var(--green-dark); margin-bottom: 16px; }
+    .vision-test-result .result-row {
+      font-size: 20px;
+      margin: 8px 0;
+      color: var(--text);
+    }
+    .vision-test-result .result-row span { color: var(--green-mid); font-weight: 700; }
+    .vision-test-progress {
+      position: absolute;
+      bottom: 30px;
+      font-size: 13px;
+      color: var(--text-light);
+    }
+
+    /* Training chart page */
+    .chart-page-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      border: 0;
+      background: white;
+      color: var(--text);
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chart-page-overlay[open] { display: flex; }
+    .chart-page-toolbar {
+      -webkit-app-region: no-drag;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid #e8f5e9;
+      flex-shrink: 0;
+    }
+    .chart-page-toolbar h3 { color: var(--green-dark); font-size: 16px; flex: 1; }
+    .chart-page-content {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-y: auto;
+    }
+    .snellen-chart {
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .snellen-row {
+      margin: 6px 0;
+      letter-spacing: 0.15em;
+      font-family: "Courier New", monospace;
+      font-weight: 700;
+      color: #111;
+      transition: all 0.2s;
+    }
+    .snellen-row:hover { color: var(--green-mid); }
+    .snellen-row .highlight {
+      background: #ffffcc;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    .presbyopia-chart {
+      text-align: center;
+      max-width: 700px;
+      width: 100%;
+    }
+    .presbyopia-circles {
+      display: flex;
+      justify-content: center;
+      gap: 80px;
+      margin: 30px 0;
+    }
+    .presbyopia-circles .circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #000;
+    }
+    .presbyopia-text-block {
+      text-align: justify;
+      margin: 16px auto;
+      max-width: 600px;
+      color: #222;
+      line-height: 1.6;
+    }
+    .presbyopia-instructions {
+      background: var(--green-pale);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-top: 24px;
+      text-align: left;
+      max-width: 600px;
+    }
+    .presbyopia-instructions h4 { color: var(--green-dark); margin-bottom: 10px; }
+    .presbyopia-instructions p { font-size: 13px; line-height: 1.8; color: var(--text); margin-bottom: 8px; }
+
+    /* Vision history list */
+    .vision-history { margin-top: 16px; }
+    .vision-history-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 10px 14px;
+      background: white;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      font-size: 13px;
+    }
+    .vision-history-item .vh-date { color: var(--green-mid); font-weight: 600; min-width: 90px; }
+    .vision-history-item .vh-values { color: var(--text); min-width: 120px; }
+    .vision-history-item .vh-notes { color: var(--text-light); flex: 1; }
+
+    /* Knowledge cards with icons */
+    .knowledge-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid #e8f5e9;
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+    .knowledge-card .k-icon {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      background: var(--green-pale);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .knowledge-card .k-icon svg {
+      width: 32px;
+      height: 32px;
+    }
+    .knowledge-card .k-content h3 {
+      color: var(--green-dark);
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+    .knowledge-card .k-content p {
+      color: var(--text-light);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    /* Wallpaper Module */
+    .wallpaper-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .wallpaper-card {
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      background: white;
+      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+    }
+    .wallpaper-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(45,80,22,0.15);
+    }
+    .wallpaper-card img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      display: block;
+    }
+    .wallpaper-actions {
+      padding: 10px;
+      text-align: center;
+    }
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: 12px;
+    }
+    /* Focus mode */
+    .focus-tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 2px solid var(--green-pale);
+      margin-bottom: 20px;
+    }
+    .focus-tab {
+      background: none;
+      border: none;
+      padding: 10px 20px;
+      font-size: 14px;
+      color: var(--text-light);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      font-family: inherit;
+    }
+    .focus-tab.active {
+      color: var(--green-dark);
+      font-weight: bold;
+      border-bottom-color: var(--green-mid);
+    }
+    .focus-panel { display: none; max-width: 480px; }
+    .focus-panel.active { display: block; }
+    .focus-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--green-pale);
+    }
+    .focus-row label:first-child {
+      flex: 0 0 100px;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .focus-row input[type="range"] { flex: 1; accent-color: var(--green-mid); }
+    .focus-row input[type="number"] {
+      width: 80px;
+      padding: 6px 10px;
+      border: 1px solid #c8e6c9;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .focus-row input[type="color"] {
+      width: 36px; height: 28px;
+      border: 1px solid #c8e6c9;
+      border-radius: 6px;
+      cursor: pointer;
+      background: none;
+    }
+    .focus-val {
+      flex: 0 0 42px;
+      text-align: right;
+      font-size: 13px;
+      color: var(--text-light);
+    }
+    /* Onboarding */
+    .onboarding-overlay {
+      position: fixed; inset: 0;
+      background: linear-gradient(135deg, rgba(45,80,22,0.55), rgba(74,124,35,0.55));
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .onboarding-overlay.active { display: flex; animation: obFadeIn 0.5s ease; }
+    @keyframes obFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .onboarding-card {
+      width: 460px;
+      max-width: 90vw;
+      background: var(--cream);
+      border-radius: 20px;
+      padding: 40px 36px 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .ob-slide { display: none; }
+    .ob-slide.active { display: block; animation: obSlideUp 0.45s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes obSlideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ob-emoji { font-size: 56px; margin-bottom: 12px; line-height: 1; }
+    .ob-check {
+      color: var(--green-mid);
+      display: inline-block;
+      animation: obPop 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes obPop { from { transform: scale(0); } to { transform: scale(1); } }
+    .onboarding-card h2 { color: var(--green-dark); margin-bottom: 12px; font-size: 20px; }
+    .onboarding-card p { color: var(--text-light); font-size: 14px; line-height: 1.7; margin-bottom: 20px; }
+    .ob-options { display: flex; flex-direction: column; gap: 10px; margin: 20px 0 8px; }
+    .ob-option {
+      padding: 13px 18px;
+      border: 1.5px solid var(--green-pale);
+      background: white;
+      border-radius: 12px;
+      font-size: 14px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s;
+      font-family: inherit;
+    }
+    .ob-option:hover {
+      border-color: var(--green-light);
+      background: var(--green-pale);
+      transform: translateY(-1px);
+    }
+    .ob-option.selected { border-color: var(--green-mid); background: var(--green-pale); font-weight: bold; }
+    .ob-dots { display: flex; gap: 6px; justify-content: center; margin-top: 22px; }
+    .ob-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green-pale);
+      transition: all 0.25s;
+    }
+    .ob-dot.active { background: var(--green-mid); width: 20px; border-radius: 4px; }
+    /* Achievement poster */
+    .poster-overlay {
+      position: fixed; inset: 0;
+      background: rgba(20,30,15,0.75);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9998;
+    }
+    .poster-overlay.active { display: flex; animation: obFadeIn 0.35s ease; }
+    .poster-dialog {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      max-height: 92vh;
+    }
+    .poster-preview-wrap {
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 16px 50px rgba(0,0,0,0.4);
+    }
+    #poster-canvas {
+      display: block;
+      width: 300px;
+      height: 400px;
+    }
+    .poster-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .poster-actions .btn { min-width: 120px; }
+
+    /* ===== Training Plan ===== */
+    /* Active-plan banner. renderBanner() overwrites innerHTML with
+       h3 / .progress / .today-items / .today-item, so style those. */
+    .plan-banner {
+      background: linear-gradient(135deg, var(--green-mid), var(--green-light));
+      color: white; padding: 20px 24px; border-radius: 14px;
+      margin-bottom: 20px; box-shadow: 0 4px 16px rgba(74,124,35,0.2);
+    }
+    .plan-banner h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+    .plan-banner .progress { font-size: 13px; opacity: 0.9; margin-bottom: 12px; }
+    .plan-banner .today-items { display: flex; flex-wrap: wrap; gap: 8px; }
+    .plan-banner .today-item {
+      background: rgba(255,255,255,0.18); padding: 6px 12px; border-radius: 6px;
+      font-size: 13px; display: flex; align-items: center; gap: 6px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .plan-banner .today-item:hover { background: rgba(255,255,255,0.3); }
+    .plan-banner .today-item.done { opacity: 0.6; text-decoration: line-through; cursor: default; }
+    .plan-banner .btn { background: white; color: var(--green-dark); font-weight: 600; }
+    .plan-banner .btn-secondary { background: rgba(255,255,255,0.2); color: white; }
+
+    /* Empty state (shown when no plans exist) */
+    #plan-empty {
+      background: var(--green-pale); border: 2px dashed var(--green-light);
+      padding: 32px 24px; border-radius: 12px; text-align: center;
+      color: var(--green-dark); margin-bottom: 20px;
+    }
+
+    /* Plan list + cards */
+    .plan-empty {
+      background: var(--green-pale); border: 2px dashed var(--green-light);
+      padding: 24px; border-radius: 12px; text-align: center; color: var(--green-dark);
+      font-size: 14px; line-height: 1.7;
+    }
+    .plan-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .plan-card {
+      background: white; border-radius: 12px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border: 2px solid transparent; transition: all 0.2s;
+    }
+    .plan-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(74,124,35,0.15); }
+    .plan-card.active { border-color: var(--green-mid); }
+    .plan-card h4 { font-size: 16px; font-weight: 700; color: var(--green-dark); margin-bottom: 6px; }
+    .plan-card-desc { font-size: 13px; color: var(--text-light); line-height: 1.6; margin-bottom: 10px; min-height: 40px; }
+    .plan-card-meta { font-size: 12px; color: var(--green-mid); margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .plan-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .plan-card-actions .btn { padding: 6px 12px; font-size: 12px; min-width: 0; }
+
+    /* ===== Training Plan Modals ===== */
+    .tp-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10001;
+      align-items: center; justify-content: center; padding: 20px; -webkit-app-region: no-drag;
+    }
+    .tp-modal.active { display: flex; }
+    .tp-modal-card {
+      position: relative; background: white; border-radius: 16px; padding: 24px;
+      max-width: 640px; width: 100%; max-height: 85vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .tp-modal-card h3 { color: var(--green-dark); margin-bottom: 8px; font-size: 20px; }
+    .tp-modal-close {
+      position: absolute; top: 14px; right: 16px; background: none; border: none;
+      font-size: 24px; line-height: 1; color: #999; cursor: pointer; padding: 4px;
+    }
+    .tp-modal-close:hover { color: #333; }
+    .tp-modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+    .tp-modal-actions .btn-secondary { background: #f0f0f0; color: #555; }
+
+    .tp-form-row { margin-bottom: 14px; }
+    .tp-form-row label { display: block; font-size: 13px; color: var(--green-dark); font-weight: 600; margin-bottom: 6px; }
+    .tp-form-row input[type=text], .tp-form-row input[type=number], .tp-form-row textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #e0e0e0; border-radius: 8px;
+      font-size: 14px; font-family: inherit; box-sizing: border-box; transition: border-color 0.2s;
+    }
+    .tp-form-row input:focus, .tp-form-row textarea:focus { outline: none; border-color: var(--green-mid); }
+    .tp-form-row textarea { min-height: 60px; resize: vertical; }
+    .tp-hint { color: var(--text-light); font-size: 13px; line-height: 1.6; margin-bottom: 12px; }
+
+    /* Day editor */
+    .tp-days-editor { margin-top: 8px; }
+    .plan-day-block { background: var(--green-pale); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .plan-day-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .plan-day-title { font-weight: 700; color: var(--green-dark); font-size: 14px; }
+    .plan-items { display: flex; flex-direction: column; gap: 6px; }
+    .plan-item-row {
+      background: white; border-radius: 6px; padding: 8px 10px;
+      display: flex; align-items: center; gap: 8px; font-size: 13px;
+    }
+    .plan-item-ex { flex: 1; padding: 6px 8px; border: 1px solid #e0e0e0; border-radius: 6px; font-family: inherit; }
+    .plan-item-dur { width: 70px; padding: 6px 8px; border: 1px solid #e0e0e0; border-radius: 6px; font-family: inherit; }
+    .tp-btn-mini {
+      background: none; border: 1px solid var(--green-mid); color: var(--green-mid);
+      padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; white-space: nowrap;
+    }
+    .tp-btn-mini:hover { background: rgba(74,124,35,0.06); }
+
+    /* Mode switch (uniform vs per-day) */
+    .tp-mode-switch {
+      display: inline-flex; background: #f0f4ec; border-radius: 8px; padding: 3px; gap: 2px;
+    }
+    .tp-mode-btn {
+      background: transparent; border: none; padding: 6px 14px; border-radius: 6px;
+      cursor: pointer; font-size: 13px; color: var(--text-light); font-family: inherit;
+      transition: all 0.15s;
+    }
+    .tp-mode-btn.active {
+      background: white; color: var(--green-dark); font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* Feedback sliders */
+    .tp-slider-row { margin-bottom: 16px; }
+    .tp-slider-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--green-dark); font-weight: 600; margin-bottom: 4px; }
+    .tp-slider-row input[type=range] { width: 100%; accent-color: var(--green-mid); }
+    .tp-slider-ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-light); margin-top: 2px; }
+  </style>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="rest.css">
+</head>
+<body>
+  <div class="titlebar">
+    <div class="titlebar-btns">
+      <button id="btn-minimize" title="最小化" data-icon="minus"></button>
+      <button id="btn-maximize" title="最大化" data-icon="square"></button>
+      <button id="btn-close" title="关闭" data-icon="close"></button>
+    </div>
+  </div>
+  <div class="container">
+    <nav class="sidebar" aria-label="主导航">
+      <div class="brand">
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
+          <rect width="44" height="44" rx="14" fill="#225e51"/>
+          <path d="M6 23Q22 3 38 23Q22 43 6 23Z" stroke="#fffef2" stroke-width="2"/>
+          <path d="M16 27Q14 18 30 16Q30 30 19 29L26 20Z" fill="#d3ebc5"/>
+        </svg>贝兹护眼
+      </div>
+      <button class="sidebar-item active" data-page="home" data-icon="home">首页</button>
+      <button class="sidebar-item" data-page="timer" data-icon="timer">休息计时</button>
+      <button class="sidebar-item" data-page="exercises" data-icon="eye">练习引导</button>
+      <button class="sidebar-item" data-page="training" data-icon="calendar">训练计划</button>
+      <button class="sidebar-item" data-page="stats" data-icon="chart">统计追踪</button>
+      <div class="nav-divider"></div>
+      <button class="sidebar-item" data-page="focus" data-icon="focus">聚焦模式</button>
+      <button class="sidebar-item" data-page="wallpaper" data-icon="image">绿色壁纸</button>
+      <button class="sidebar-item" data-page="knowledge" data-icon="book">护眼知识</button>
+      <button class="sidebar-item" data-page="settings" data-icon="settings">设置</button>
+    </nav>
+    <main class="content">
+      <div class="page active" id="page-home">
+        <header class="home-head">
+          <h2>今日护眼</h2><time id="today" data-icon="calendar"><span></span></time>
+        </header>
+        <section class="landscape">
+          <canvas class="scenery" aria-hidden="true"></canvas>
+          <div class="count-label"><i></i><span id="home-status">距离下次休息</span></div>
+          <strong id="next-break-time">25:00</strong>
+          <button id="next-exercise" data-open="training" title="查看训练计划"></button>
+          <div class="clock-actions">
+            <button id="rest-now" data-icon="cup">立即休息</button>
+            <button id="home-toggle" title="暂停计时" data-icon="pause"></button>
+            <button id="home-reset" title="重置计时" data-icon="reset"></button>
+          </div>
+        </section>
+        <div class="modes">
+          <label class="mode">
+            <span class="mode-icon" data-icon="ink"></span>
+            <span>水墨屏模式<small id="ink-note" role="status">将整个桌面切换为黑白灰度</small></span>
+            <input id="ink-switch" type="checkbox" role="switch" aria-label="水墨屏模式" disabled>
+          </label>
+          <label class="mode">
+            <span class="mode-icon" data-icon="shield"></span>
+            <span>强制模式<small>开启即全屏休息，双按 Esc 退出</small></span>
+            <input id="setting-force" type="checkbox" role="switch" aria-label="强制模式" disabled>
+          </label>
+        </div>
+        <div class="section-title"><h3>今日记录</h3><button data-open="stats">查看统计<span data-icon="right"></span></button></div>
+        <section class="daily">
+          <div><span data-icon="cup"></span><small>休息次数</small><b id="stat-breaks">0</b> 次</div>
+          <div><span data-icon="eye"></span><small>完成练习</small><b id="stat-exercises">0</b> 次</div>
+          <div><span data-icon="clock"></span><small>练习时长</small><b id="stat-minutes">0</b> 分钟</div>
+        </section>
+        <div class="section-title"><h3>快速练习</h3><button data-open="exercises">全部练习<span data-icon="right"></span></button></div>
+        <div class="quick">
+          <button data-quick="blinking"><span data-icon="blink"></span><span>轻柔眨眼<small>1 分 30 秒</small></span><i data-icon="play"></i></button>
+          <button data-quick="distance"><span data-icon="mountain"></span><span>远近交替<small>2 分钟</small></span><i data-icon="play"></i></button>
+          <button data-quick="palming"><span data-icon="palm"></span><span>掌疗法<small>3 分钟</small></span><i data-icon="play"></i></button>
+        </div>
+      </div>
+
+      <!-- Exercises Page -->
+      <div class="page" id="page-exercises">
+        <div class="exercise-header">
+          <h2>练习引导</h2>
+        </div>
+        <div class="exercise-list" id="exercise-list">
+          <div class="exercise-card" data-exercise="palming">
+            <div class="card-illustration">
+              <svg viewBox="0 0 80 80" fill="none"><path d="M20 55c0-8 5-15 10-20 3-3 7-5 10-5s7 2 10 5c5 5 10 12 10 20" stroke="#4a7c23" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="40" cy="40" rx="18" ry="12" fill="#e8f5e9"/><circle cx="40" cy="40" r="8" fill="#c8e6c9" stroke="#4a7c23" stroke-width="1.5"/><path d="M32 38c2-6 6-10 8-10s6 4 8 10" stroke="#4a7c23" stroke-width="1.5" fill="none"/><path d="M25 60c4 4 9 6 15 6s11-2 15-6" stroke="#8bc34a" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            </div>
+            <h4>掌疗法（Palming）</h4>
+            <p>双手搓热后轻捂双眼，在完全黑暗中让眼肌彻底放松。</p>
+            <div class="duration">建议时长：3-5分钟</div>
+          </div>
+          <div class="exercise-card" data-exercise="blinking">
+            <div class="card-illustration">
+              <svg viewBox="0 0 80 80" fill="none"><ellipse cx="40" cy="40" rx="24" ry="14" fill="#e8f5e9" stroke="#4a7c23" stroke-width="2"/><circle cx="40" cy="40" r="8" fill="#4a7c23"/><circle cx="40" cy="40" r="4" fill="#2d5016"/><circle cx="37" cy="38" r="2" fill="white" opacity="0.7"/><path d="M16 40c6-12 14-18 24-18s18 6 24 18" stroke="#8bc34a" stroke-width="1.5" fill="none"/><path d="M16 40c6 12 14 18 24 18s18-6 24-18" stroke="#8bc34a" stroke-width="1.5" fill="none"/><path d="M18 32l-4-6M62 32l4-6M40 24v-6M30 26l-2-5M50 26l2-5" stroke="#4a7c23" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <h4>轻柔眨眼</h4>
+            <p>轻柔而有节奏地眨眼，恢复自然眨眼频率。</p>
+            <div class="duration">建议时长：1-2分钟</div>
+          </div>
+          <div class="exercise-card" data-exercise="swinging">
+            <div class="card-illustration">
+              <svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="25" r="8" fill="#e8f5e9" stroke="#4a7c23" stroke-width="2"/><path d="M40 33v20M32 70l8-17 8 17" stroke="#4a7c23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 45l12 4 12-4" stroke="#4a7c23" stroke-width="2" stroke-linecap="round"/><path d="M15 40l8 2M65 40l-8 2" stroke="#8bc34a" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 2"/><path d="M10 55c5-2 10 0 15-1s10-3 15-2 10 2 15 1 10-1 15 0" stroke="#c8e6c9" stroke-width="2" fill="none"/><path d="M22 38l-6-3M58 38l6-3" stroke="#8bc34a" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <h4>摇摆法（Swinging）</h4>
+            <p>身体左右轻轻摇摆，感受万物流动。</p>
+            <div class="duration">建议时长：2-3分钟</div>
+          </div>
+          <div class="exercise-card" data-exercise="centralization">
+            <div class="card-illustration">
+              <svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="28" fill="none" stroke="#e8f5e9" stroke-width="3"/><circle cx="40" cy="40" r="20" fill="none" stroke="#c8e6c9" stroke-width="2"/><circle cx="40" cy="40" r="12" fill="none" stroke="#8bc34a" stroke-width="2"/><circle cx="40" cy="40" r="5" fill="#4a7c23"/><circle cx="40" cy="40" r="2" fill="#2d5016"/><path d="M40 8v8M40 64v8M8 40h8M64 40h8" stroke="#8bc34a" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <h4>汇视练习</h4>
+            <p>注视一个小点，体会中央清楚、周边模糊的自然状态。</p>
+            <div class="duration">建议时长：2-3分钟</div>
+          </div>
+          <div class="exercise-card" data-exercise="sunning">
+            <div class="card-illustration">
+              <svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="14" fill="#fff9c4" stroke="#ff9800" stroke-width="2"/><path d="M40 18v8M40 54v8M18 40h8M54 40h8M25 25l5.5 5.5M49.5 49.5l5.5 5.5M55 25l-5.5 5.5M30.5 49.5l-5.5 5.5" stroke="#ff9800" stroke-width="2" stroke-linecap="round"/><path d="M28 62c0 0 5 6 12 6s12-6 12-6" stroke="#4a7c23" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M32 58l-1 3M48 58l1 3" stroke="#4a7c23" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <h4>日光浴（Sunning）</h4>
+            <p>在柔和的环境光下闭眼休息，避开直射光。</p>
+            <div class="duration">建议时长：2-3分钟</div>
+          </div>
+          <div class="exercise-card" data-exercise="distance">
+            <div class="card-illustration">
+              <svg viewBox="0 0 80 80" fill="none"><path d="M5 55l15-20 10 8 15-25 12 15 10-10 8 12" stroke="#8bc34a" stroke-width="2" stroke-linejoin="round" fill="#e8f5e9"/><circle cx="60" cy="20" r="8" fill="#fff9c4" stroke="#ff9800" stroke-width="1.5"/><path d="M15 60h50" stroke="#4a7c23" stroke-width="1.5"/><path d="M20 65c3 3 8 5 15 5s12-2 15-5" stroke="#c8e6c9" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="25" cy="48" rx="4" ry="8" fill="#4a7c23" opacity="0.6"/><ellipse cx="35" cy="45" rx="5" ry="10" fill="#4a7c23" opacity="0.4"/></svg>
+            </div>
+            <h4>远近交替</h4>
+            <p>望远处再看近处，训练睫状肌灵活性。</p>
+            <div class="duration">建议时长：2分钟</div>
+          </div>
+        </div>
+
+        <!-- Training Charts Section -->
+        <div class="exercise-header" id="chart-section-header" style="margin-top:24px;">
+          <h2>视力训练表</h2>
+        </div>
+        <div class="exercise-list" style="grid-template-columns:1fr 1fr;">
+          <div class="exercise-card" id="open-snellen-chart">
+            <div class="card-illustration">
+              <svg viewBox="0 0 80 80" fill="none"><rect x="15" y="8" width="50" height="64" rx="4" fill="#f5f5f5" stroke="#4a7c23" stroke-width="2"/><text x="40" y="28" font-size="18" font-weight="900" text-anchor="middle" fill="#111">E</text><text x="40" y="42" font-size="12" font-weight="700" text-anchor="middle" fill="#333">F P</text><text x="40" y="52" font-size="9" font-weight="700" text-anchor="middle" fill="#333">T O Z</text><text x="40" y="60" font-size="7" font-weight="700" text-anchor="middle" fill="#555">L P E D</text><text x="40" y="67" font-size="5" font-weight="700" text-anchor="middle" fill="#777">P E C F D</text></svg>
+            </div>
+            <h4>字母汇视表</h4>
+            <p>经典视力表排列，练习逐字注视的汇视能力。</p>
+          </div>
+          <div class="exercise-card" id="open-presbyopia-chart">
+            <div class="card-illustration">
+              <svg viewBox="0 0 80 80" fill="none"><rect x="15" y="8" width="50" height="64" rx="4" fill="#f5f5f5" stroke="#4a7c23" stroke-width="2"/><circle cx="32" cy="22" r="5" fill="#111"/><circle cx="48" cy="22" r="5" fill="#111"/><rect x="20" y="34" width="40" height="3" rx="1" fill="#999"/><rect x="20" y="40" width="40" height="2.5" rx="1" fill="#aaa"/><rect x="20" y="45" width="40" height="2" rx="1" fill="#bbb"/><rect x="20" y="50" width="40" height="1.5" rx="0.5" fill="#ccc"/><rect x="20" y="55" width="40" height="1.2" rx="0.5" fill="#ddd"/><rect x="20" y="59" width="40" height="1" rx="0.5" fill="#ddd"/></svg>
+            </div>
+            <h4>交视/通视训练表</h4>
+            <p>观察成对的圆点、圆环和几何图形。</p>
+          </div>
+        </div>
+
+        <!-- Exercise Guide (hidden by default) -->
+        <div class="exercise-guide" id="exercise-guide" style="display:none;">
+          <h2 id="guide-title"></h2>
+          <div class="step-indicator" id="guide-step"></div>
+          <div class="progress-bar"><div class="fill" id="guide-progress"></div></div>
+          <div class="instruction">
+            <div class="emoji" id="guide-emoji"></div>
+            <p id="guide-text"></p>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-secondary" id="guide-back">返回列表</button>
+            <button class="btn btn-primary" id="guide-next">下一步</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Training Page -->
+      <div class="page" id="page-training">
+        <div class="exercise-header">
+          <h2>训练计划</h2>
+        </div>
+
+        <!-- Active plan banner (hidden if no active plan) -->
+        <div class="plan-banner" id="plan-banner" style="display:none;">
+          <div class="plan-banner-top">
+            <div>
+              <div class="plan-banner-name" id="plan-banner-name"></div>
+              <div class="plan-banner-desc" id="plan-banner-desc"></div>
+            </div>
+            <div class="plan-banner-day">
+              <span id="plan-banner-day-num">1</span> / <span id="plan-banner-day-total">7</span> 天
+            </div>
+          </div>
+          <div class="plan-banner-items" id="plan-banner-items"></div>
+          <div class="btn-group">
+            <button class="btn btn-secondary" id="plan-stop">停用计划</button>
+            <button class="btn btn-primary" id="plan-start-next">开始下一项</button>
+          </div>
+        </div>
+
+        <!-- Empty state (shown when no plans exist) -->
+        <div class="plan-empty" id="plan-empty" style="display:none;">
+          还没有任何计划，点下方「新建计划」开始定制，或「导入计划」载入朋友分享的方案。
+        </div>
+
+        <!-- Plan list -->
+        <div class="plan-list" id="plan-list"></div>
+
+        <!-- Bottom actions -->
+        <div class="btn-group" style="margin-top:20px;">
+          <button class="btn btn-primary" id="plan-new">&#10133; 新建计划</button>
+          <button class="btn btn-secondary" id="plan-import-open">&#128229; 导入计划</button>
+        </div>
+      </div>
+
+      <!-- Timer Page -->
+      <div class="page" id="page-timer">
+        <h2 style="color:var(--green-dark);margin-bottom:20px;">休息计时</h2>
+        <div class="timer-display">
+          <div class="timer-circle">
+            <div class="time" id="timer-countdown">25:00</div>
+          </div>
+          <div class="timer-status" id="timer-status">等待开始</div>
+          <div class="timer-label" id="timer-detail">工作计时</div>
+          <div class="btn-group">
+            <button class="btn btn-primary" id="timer-start">开始计时</button>
+            <button class="btn btn-secondary" id="timer-reset">重置</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:20px;">
+          <h3>20-20-20 法则</h3>
+          <p>每工作20分钟，看20英尺（约6米）远的地方，持续20秒。这是贝兹法中"运动"与"放松"原则的现代应用。</p>
+        </div>
+      </div>
+
+      <!-- Knowledge Page -->
+      <div class="page" id="page-knowledge">
+        <h2 style="color:var(--green-dark);margin-bottom:20px;">护眼知识</h2>
+        <div class="knowledge-card">
+          <div class="k-icon">
+            <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" fill="#e8f5e9"/><path d="M10 20c2 3 4 4 6 4s4-1 6-4" stroke="#4a7c23" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="14" r="5" fill="none" stroke="#4a7c23" stroke-width="1.5"/><path d="M8 16h3M21 16h3" stroke="#8bc34a" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div class="k-content">
+            <h3>放松（Relaxation）</h3>
+            <p>视力问题的根源在于眼肌紧张。当我们紧张、焦虑、用力想看清时，眼肌反而更加僵硬。放松不仅是身体层面的，更是心理层面的。掌疗法是最核心的放松技法——双手搓热轻捂双眼，在完全的黑暗中让视觉系统彻底休息。同时要注意肩颈的放松，因为肩颈僵硬会直接影响眼部供血。</p>
+          </div>
+        </div>
+        <div class="knowledge-card">
+          <div class="k-icon">
+            <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" fill="#e8f5e9"/><path d="M10 16c2-4 4-6 6-6s4 2 6 6c-2 4-4 6-6 6s-4-2-6-6z" stroke="#4a7c23" stroke-width="1.5" fill="none"/><circle cx="16" cy="16" r="2.5" fill="#4a7c23"/><path d="M8 10l2 2M22 10l-2 2M16 7v3" stroke="#8bc34a" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div class="k-content">
+            <h3>运动（Movement）</h3>
+            <p>好视力的眼睛永远在微微运动——眨眼、扫视、追踪。"目不转睛"和"眼目发直"恰恰是视力恶化的表现。贝兹法强调恢复眼睛的自然运动：频繁眨眼保持湿润，视线轻柔地移动而非死盯一处。摇摆法通过身体的运动带动视觉的流动感。注意：这不是"眼球运动操"，不要刻意转动眼球。</p>
+          </div>
+        </div>
+        <div class="knowledge-card">
+          <div class="k-icon">
+            <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" fill="#e8f5e9"/><circle cx="16" cy="16" r="8" fill="none" stroke="#c8e6c9" stroke-width="1.5"/><circle cx="16" cy="16" r="4" fill="none" stroke="#8bc34a" stroke-width="1.5"/><circle cx="16" cy="16" r="1.5" fill="#4a7c23"/><path d="M16 6v4M16 22v4M6 16h4M22 16h4" stroke="#4a7c23" stroke-width="1" stroke-linecap="round"/></svg>
+          </div>
+          <div class="k-content">
+            <h3>汇视（Centralization）</h3>
+            <p>人眼的黄斑区（中央凹）面积极小，只有这一小点看得最清楚。好视力的秘诀是接受这个事实：永远只有注视点最清晰，周围逐渐模糊。不要试图"同时看清一大片"。让视线落在一个小点上，承认周围是模糊的，反而能看得更清楚。这就是"汇视"的精髓。</p>
+          </div>
+        </div>
+        <div class="knowledge-card">
+          <div class="k-icon">
+            <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" fill="#e8f5e9"/><rect x="10" y="11" width="12" height="10" rx="2" fill="none" stroke="#4a7c23" stroke-width="1.5"/><circle cx="16" cy="16" r="3.5" fill="none" stroke="#4a7c23" stroke-width="1.5"/><circle cx="16" cy="16" r="1.5" fill="#4a7c23"/><rect x="19" y="12" width="2" height="2" rx="0.5" fill="#8bc34a"/></svg>
+          </div>
+          <div class="k-content">
+            <h3>眼睛与照相机</h3>
+            <p>眼睛的工作原理类似照相机：角膜和晶状体相当于镜头，视网膜相当于底片，瞳孔相当于光圈。但眼睛远比照相机灵活——它能通过睫状肌改变晶状体的曲率来调焦。理解这个原理有助于明白：放松睫状肌（而非强迫它）才是改善视力的正确方向。</p>
+          </div>
+        </div>
+        <div class="knowledge-card">
+          <div class="k-icon">
+            <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" fill="#e8f5e9"/><rect x="9" y="10" width="14" height="10" rx="1.5" fill="none" stroke="#4a7c23" stroke-width="1.5"/><rect x="11" y="12" width="10" height="6" fill="#c8e6c9"/><path d="M9 22h14" stroke="#4a7c23" stroke-width="1.5"/><rect x="13" y="22" width="6" height="2" fill="none" stroke="#4a7c23" stroke-width="1"/></svg>
+          </div>
+          <div class="k-content">
+            <h3>计算机族护眼</h3>
+            <p>长时间使用计算机导致的视力问题源于：眨眼减少、视距固定、姿势僵硬。改善方法：①每20分钟做一次掌疗或远眺；②有意识地增加眨眼频率；③经常变换视距，偶尔站起来看看窗外；④保持肩颈放松，屏幕略低于视线水平。</p>
+          </div>
+        </div>
+        <div class="knowledge-card">
+          <div class="k-icon">
+            <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" fill="#fff3e0"/><path d="M16 9v8l4 4" stroke="#ff9800" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="9" fill="none" stroke="#ff9800" stroke-width="1.5"/><path d="M12 26l1-2M20 26l-1-2" stroke="#ff9800" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div class="k-content">
+            <h3>常见误区</h3>
+            <p>贝兹法不是"眼球体操"——不要刻意快速转动眼球，那样只会增加紧张。核心是"放松中的自然运动"，是轻柔的、不费力的。另外不要急于求成，视力改善是一个渐进过程，不可能一夜之间摘掉眼镜。保持耐心，养成好习惯比追求立竿见影的效果更重要。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Page -->
+      <div class="page" id="page-stats">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+          <h2 style="color:var(--green-dark);margin:0;">统计追踪</h2>
+          <button class="btn btn-primary" id="generate-poster">&#127942; 生成今日成就</button>
+        </div>
+
+        <div class="stats-section">
+          <div class="card">
+            <h3>记录视力</h3>
+            <div style="margin-bottom:12px;">
+              <button class="btn btn-primary" id="start-vision-test" style="margin-right:12px;">&#128209; 开始自测</button>
+              <span style="font-size:13px;color:var(--text-light);">用内置E字表自动测试并记录</span>
+            </div>
+            <div class="vision-input-row">
+              <div class="vision-input-group">
+                <label>左眼</label>
+                <input type="number" id="vision-left" step="0.1" min="3.0" max="5.3" placeholder="如 4.5">
+              </div>
+              <div class="vision-input-group">
+                <label>右眼</label>
+                <input type="number" id="vision-right" step="0.1" min="3.0" max="5.3" placeholder="如 4.8">
+              </div>
+              <div class="vision-input-group">
+                <label>日期</label>
+                <input type="date" id="vision-date">
+              </div>
+              <button class="btn btn-primary" id="save-vision">保存记录</button>
+            </div>
+            <div style="margin-top:12px;">
+              <div class="vision-input-group" style="width:100%;">
+                <label>当日感受 / 备注</label>
+                <textarea id="vision-notes" rows="2" style="width:100%;padding:8px 12px;border:1px solid #c8e6c9;border-radius:8px;font-size:13px;resize:vertical;font-family:inherit;" placeholder="记录今天的感受、练习情况、生活状态等..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-section">
+          <div class="card">
+            <h3>视力趋势</h3>
+            <div class="chart-controls">
+              <button class="btn btn-secondary chart-range-btn active" data-range="30">近30天</button>
+              <button class="btn btn-secondary chart-range-btn" data-range="90">近90天</button>
+              <button class="btn btn-secondary chart-range-btn" data-range="all">全部</button>
+            </div>
+            <canvas id="vision-chart" width="680" height="280"></canvas>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot left-eye"></span>左眼</span>
+              <span class="legend-item"><span class="legend-dot right-eye"></span>右眼</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-row" style="margin-top:20px;">
+          <div class="stat-card">
+            <div class="number" id="stat-total-days">0</div>
+            <div class="label">累计练习天数</div>
+          </div>
+          <div class="stat-card">
+            <div class="number" id="stat-streak">0</div>
+            <div class="label">连续练习天数</div>
+          </div>
+          <div class="stat-card">
+            <div class="number" id="stat-total-exercises">0</div>
+            <div class="label">累计练习次数</div>
+          </div>
+          <div class="stat-card">
+            <div class="number" id="stat-total-minutes">0</div>
+            <div class="label">累计护眼分钟</div>
+          </div>
+        </div>
+
+        <div class="card" id="milestone-card" style="display:none;">
+          <h3>里程碑</h3>
+          <div id="milestone-list"></div>
+        </div>
+
+        <div class="stats-section">
+          <div class="card">
+            <h3>历史记录</h3>
+            <div class="vision-history" id="vision-history-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wallpaper Page -->
+      <div class="page" id="page-wallpaper">
+        <h2 style="color:var(--green-dark);margin-bottom:20px;">绿色壁纸</h2>
+        <p style="color:var(--text-light);margin-bottom:20px;">护眼绿色壁纸，缓解视觉疲劳。点击即可设置为桌面壁纸。</p>
+        <div class="wallpaper-grid" id="wallpaper-grid"></div>
+        <div class="settings-group" style="margin-top:24px;">
+          <h3>自定义壁纸</h3>
+          <p style="color:var(--text-light);font-size:13px;margin-bottom:12px;">选择本地图片设为桌面壁纸</p>
+          <button class="btn btn-primary" id="wp-custom-btn">选择图片文件...</button>
+          <p id="wp-status" style="margin-top:12px;font-size:13px;color:var(--green-mid);display:none;"></p>
+        </div>
+      </div>
+
+      <!-- Focus Mode Page -->
+      <div class="page" id="page-focus">
+        <h2 style="color:var(--green-dark);margin-bottom:8px;">聚焦模式</h2>
+        <p style="color:var(--text-light);margin-bottom:20px;">遮暗屏幕其余区域，集中注意力，减少周边干扰与眩光。启动后按 <strong>ESC</strong> 退出。</p>
+
+        <div class="focus-tabs">
+          <button class="focus-tab active" data-focus-tab="reading">聚焦阅读</button>
+          <button class="focus-tab" data-focus-tab="cinema">影院专注</button>
+        </div>
+
+        <!-- Reading panel -->
+        <div class="focus-panel active" id="focus-panel-reading">
+          <p style="color:var(--text-light);font-size:13px;margin-bottom:16px;">增强注意力，辅助阅读文本、表格。留出一条跟随鼠标的透明高亮带，其余区域变暗。</p>
+          <div class="focus-row">
+            <label>透明度</label>
+            <input type="range" id="fr-opacity" min="10" max="90" value="50">
+            <span class="focus-val" id="fr-opacity-val">50%</span>
+          </div>
+          <div class="focus-row">
+            <label>遮罩颜色</label>
+            <input type="color" id="fr-color" value="#000000">
+          </div>
+          <div class="focus-row">
+            <label>聚焦高度</label>
+            <input type="number" id="fr-height" min="80" max="800" step="20" value="300">
+            <span class="focus-val">px</span>
+          </div>
+          <button class="btn btn-primary" id="fr-preview" style="margin-top:16px;">启动（按 ESC 退出）</button>
+        </div>
+
+        <!-- Cinema panel -->
+        <div class="focus-panel" id="focus-panel-cinema">
+          <p style="color:var(--text-light);font-size:13px;margin-bottom:16px;">屏幕四周渐变压暗，形成电影般的暗角，让视线自然汇聚到画面中央。</p>
+          <div class="focus-row">
+            <label>暗角强度</label>
+            <input type="range" id="fc-opacity" min="30" max="95" value="70">
+            <span class="focus-val" id="fc-opacity-val">70%</span>
+          </div>
+          <div class="focus-row">
+            <label>中心亮区</label>
+            <input type="range" id="fc-size" min="30" max="90" value="70">
+            <span class="focus-val" id="fc-size-val">70%</span>
+          </div>
+          <div class="focus-row">
+            <label>暗角颜色</label>
+            <input type="color" id="fc-color" value="#000000">
+          </div>
+          <div class="focus-row">
+            <label>电影黑边（遮幅）</label>
+            <div class="toggle">
+              <input type="checkbox" id="fc-letterbox">
+              <label class="slider" for="fc-letterbox"></label>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="fc-preview" style="margin-top:16px;">启动（按 ESC 退出）</button>
+        </div>
+
+        <p id="focus-status" style="margin-top:18px;font-size:13px;color:var(--green-mid);min-height:18px;"></p>
+      </div>
+
+      <!-- Settings Page -->
+      <div class="page" id="page-settings">
+        <h2 style="color:var(--green-dark);margin-bottom:20px;">设置</h2>
+        <div class="settings-group">
+          <h3>定时提醒</h3>
+          <p id="schedule-note"></p>
+          <div class="setting-row"><label>个性化提醒间隔</label><button class="btn btn-secondary btn-sm" id="setup-reminders">设置向导</button></div>
+          <div class="setting-row">
+            <label>启用定时休息提醒</label>
+            <div class="toggle">
+              <input type="checkbox" id="setting-reminder" checked>
+              <label class="slider" for="setting-reminder"></label>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label>工作间隔（分钟）</label>
+            <input type="number" id="setting-interval" value="25" min="5" max="60">
+          </div>
+          <div class="setting-row">
+            <label>休息时长（秒）</label>
+            <input type="number" id="setting-break" value="60" min="20" max="300">
+          </div>
+        </div>
+        <div class="settings-group">
+          <h3>强制练习语音</h3>
+          <div class="setting-row">
+            <div>
+              <label for="setting-voice">中文语音倒计时</label>
+              <p class="voice-hint">仅在强制模式下播报。整分钟、剩余 30 秒和 10 秒时报时，最后 5 秒逐秒倒数。</p>
+            </div>
+            <div class="toggle">
+              <input type="checkbox" id="setting-voice" checked>
+              <label class="slider" for="setting-voice"></label>
+            </div>
+          </div>
+          <div class="setting-row voice-controls">
+            <label for="setting-voice-volume">语音音量</label>
+            <input type="range" id="setting-voice-volume" min="0" max="100" value="65">
+            <output id="voice-volume-value" for="setting-voice-volume">65%</output>
+            <button class="btn btn-secondary btn-sm" type="button" id="voice-preview">试听倒计时</button>
+          </div>
+          <p role="status" id="voice-status"></p>
+          <audio id="voice-player" hidden></audio>
+        </div>
+        <div class="settings-group">
+          <h3>窗口抖动提醒</h3>
+          <div class="setting-row" style="justify-content:flex-start;">
+            <label style="color:var(--text-light);font-size:12px;">到点休息时，应用窗口会轻轻抖动一下，作为柔和的动态提醒（仅在窗口可见时生效）。</label>
+          </div>
+          <div class="setting-row">
+            <label>启用窗口抖动</label>
+            <div class="toggle">
+              <input type="checkbox" id="setting-shake" checked>
+              <label class="slider" for="setting-shake"></label>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label>抖动幅度</label>
+            <input type="range" id="setting-shake-strength" min="2" max="20" value="8">
+          </div>
+          <div class="setting-row" style="justify-content:flex-start;">
+            <button class="btn btn-secondary btn-sm" id="shake-test">试一下</button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h3>通知方式</h3>
+          <div class="setting-row">
+            <label>系统通知</label>
+            <div class="toggle">
+              <input type="checkbox" id="setting-notification" checked>
+              <label class="slider" for="setting-notification"></label>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="setting-sound">系统通知提示音</label>
+            <div class="toggle">
+              <input type="checkbox" id="setting-sound" checked>
+              <label class="slider" for="setting-sound"></label>
+            </div>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h3>系统</h3>
+          <div class="setting-row">
+            <label>开机自启动</label>
+            <div class="toggle">
+              <input type="checkbox" id="setting-autostart">
+              <label class="slider" for="setting-autostart"></label>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label>关闭时最小化到托盘</label>
+            <div class="toggle">
+              <input type="checkbox" id="setting-tray" checked>
+              <label class="slider" for="setting-tray"></label>
+            </div>
+          </div>
+          <div class="setting-row" style="justify-content:flex-start;">
+            <label style="color:var(--text-light);font-size:12px;">&#9432; Electron 应用通常有 4 个进程（主进程、渲染、GPU、工具），属正常现象。</label>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Vision Test Overlay -->
+  <div class="vision-test-overlay" id="vision-test-overlay">
+    <div class="vision-test-header">
+      <h3 id="vt-eye-label">视力自测</h3>
+      <button class="btn btn-secondary" id="vt-close">退出测试</button>
+    </div>
+    <div class="vision-test-info" id="vt-intro">
+      <h2>近视力自测（E字表）</h2>
+      <div style="text-align:left;max-width:480px;margin:0 auto;">
+        <p style="margin:12px 0 8px;font-weight:bold;color:var(--primary);">测试前准备：</p>
+        <ul style="list-style:none;padding:0;font-size:13px;line-height:1.8;color:var(--text);">
+          <li>• 确保环境光线充足均匀</li>
+          <li>• 坐姿端正，眼睛与屏幕保持约 <strong>40cm</strong>（一臂距离）</li>
+          <li>• 摘下眼镜（测裸眼视力）或戴上眼镜（测矫正视力）</li>
+        </ul>
+        <p style="margin:12px 0 8px;font-weight:bold;color:var(--primary);">遮眼方法：</p>
+        <ul style="list-style:none;padding:0;font-size:13px;line-height:1.8;color:var(--text);">
+          <li>• 用掌心轻轻遮住一只眼（先测右眼，遮左眼）</li>
+          <li>• &#9888;&#65039; <strong>不要用力挤眼或按压眼球</strong></li>
+          <li>• 遮住的眼保持自然睁开状态，只是被手掌挡住光线</li>
+        </ul>
+        <p style="margin:12px 0 8px;font-weight:bold;color:var(--primary);">测试方式：</p>
+        <ul style="list-style:none;padding:0;font-size:13px;line-height:1.8;color:var(--text);">
+          <li>• 屏幕显示不同大小的 E 字，判断开口方向</li>
+          <li>• 用 <strong>键盘方向键</strong> 或点击按钮作答</li>
+          <li>• 每行 3 个 E，答对 2 个即通过进入下一行</li>
+          <li>• 看不清时请点击「看不清」按钮</li>
+        </ul>
+        <p style="margin:12px 0 8px;font-weight:bold;color:var(--primary);">注意事项：</p>
+        <ul style="list-style:none;padding:0;font-size:13px;line-height:1.8;color:var(--text);">
+          <li>• 看不清时 <strong>不要眯眼或前倾身体</strong></li>
+          <li>• 保持头部位置不动</li>
+          <li>• 近视力 4.5 即相当于正常近视力水平</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" id="vt-start" style="margin-top:16px;">开始测试右眼（请遮住左眼）</button>
+    </div>
+    <div id="vt-testing" style="display:none;text-align:center;">
+      <div class="vision-test-e" id="vt-e-char">E</div>
+      <div class="vision-test-controls">
+        <button class="dir-btn" data-dir="up" title="上">&#9650;</button>
+        <button class="dir-btn" data-dir="left" title="左">&#9664;</button>
+        <button class="dir-btn" data-dir="right" title="右">&#9654;</button>
+        <button class="dir-btn" data-dir="down" title="下">&#9660;</button>
+      </div>
+      <button class="btn btn-secondary" id="vt-cant-see" style="margin-top:12px;font-size:13px;">看不清</button>
+    </div>
+    <div class="vision-test-result" id="vt-result" style="display:none;">
+      <h2>测试完成</h2>
+      <div class="result-row">左眼视力：<span id="vt-result-left">--</span></div>
+      <div class="result-row">右眼视力：<span id="vt-result-right">--</span></div>
+      <p style="margin-top:16px;color:var(--text-light);font-size:13px;">结果已自动保存到视力记录中</p>
+      <button class="btn btn-primary" id="vt-done" style="margin-top:16px;">完成</button>
+    </div>
+    <div class="vision-test-progress" id="vt-progress"></div>
+  </div>
+
+  <!-- Snellen Chart Overlay -->
+  <dialog class="chart-page-overlay" id="snellen-overlay" aria-labelledby="snellen-title">
+    <div class="chart-page-toolbar">
+      <button class="btn btn-secondary" id="snellen-close" title="返回练习引导（Esc）" autofocus>返回</button>
+      <h3 id="snellen-title">近视力测试卡（Near Vision Test Card）</h3>
+    </div>
+    <div class="chart-page-content">
+      <embed src="block_letter_eye_chart.pdf" type="application/pdf" style="width:100%;height:100%;border:none;">
+    </div>
+  </dialog>
+
+  <!-- Presbyopia Chart Overlay -->
+  <dialog class="chart-page-overlay" id="presbyopia-overlay" aria-labelledby="presbyopia-title">
+    <div class="chart-page-toolbar">
+      <button class="btn btn-secondary" id="presbyopia-close" title="返回练习引导（Esc）" autofocus>返回</button>
+      <h3 id="presbyopia-title">交视/通视训练表（双圆点观察卡）</h3>
+    </div>
+    <div class="chart-page-content">
+      <embed src="presbyopia_chart.pdf" type="application/pdf" style="width:100%;height:100%;border:none;">
+    </div>
+  </dialog>
+
+  <!-- Immersive Meditation Overlay -->
+  <div class="immersive-overlay" id="immersive-overlay">
+    <button class="immersive-close" id="immersive-close" title="退出">&#10005;</button>
+    <div class="immersive-title" id="immersive-title">掌疗法</div>
+    <div class="immersive-step-label" id="immersive-step-label">第 1 步 / 共 5 步</div>
+    <div class="breath-ring">
+      <div class="pulse"></div>
+      <svg viewBox="0 0 200 200">
+        <circle class="ring-bg" cx="100" cy="100" r="94"/>
+        <circle class="ring-fg" id="immersive-ring" cx="100" cy="100" r="94"
+                stroke-dasharray="590.6" stroke-dashoffset="0"/>
+      </svg>
+      <div class="step-emoji" id="immersive-emoji">&#9995;</div>
+      <div class="countdown" id="immersive-countdown">00:30</div>
+    </div>
+    <div class="immersive-text" id="immersive-text">搓热双手，放松心情</div>
+    <button class="immersive-skip" id="immersive-skip">下一步 &rarr;</button>
+    <div class="immersive-controls">
+      <button class="sound-btn" data-sound="none">静音</button>
+      <button class="sound-btn active" data-sound="rain">&#127783; 雨声</button>
+      <button class="sound-btn" data-sound="fire">&#128293; 篝火</button>
+      <button class="sound-btn" data-sound="ocean">&#127754; 海浪</button>
+      <button class="sound-btn" data-sound="forest">&#127795; 森林</button>
+    </div>
+  </div>
+
+  <!-- Achievement Poster Overlay -->
+  <div class="poster-overlay" id="poster-overlay">
+    <div class="poster-dialog">
+      <div class="poster-preview-wrap">
+        <canvas id="poster-canvas" width="600" height="800"></canvas>
+      </div>
+      <div class="poster-actions">
+        <button class="btn btn-primary" id="poster-save">保存图片</button>
+        <button class="btn btn-secondary" id="poster-close">关闭</button>
+        <p id="poster-status" style="font-size:12px;color:var(--text-light);margin-top:8px;min-height:16px;"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Onboarding Overlay -->
+  <div class="onboarding-overlay" id="onboarding-overlay">
+    <div class="onboarding-card" id="onboarding-card">
+      <!-- Slide 0: welcome -->
+      <div class="ob-slide active" data-slide="0">
+        <div class="ob-emoji">&#127807;</div>
+        <h2>欢迎来到贝兹护眼</h2>
+        <p>基于贝兹自然疗法，陪你放松双眼、改善视力。<br>先花 30 秒，为你做点个性化设置。</p>
+        <button class="btn btn-primary ob-next">开始</button>
+      </div>
+      <!-- Slide 1: usage scene -->
+      <div class="ob-slide" data-slide="1">
+        <div class="ob-emoji">&#128187;</div>
+        <h2>你每天用眼最多的场景是？</h2>
+        <div class="ob-options" data-key="scene">
+          <button class="ob-option" data-value="office">办公 / 文档</button>
+          <button class="ob-option" data-value="code">编程 / 设计</button>
+          <button class="ob-option" data-value="study">学习 / 阅读</button>
+          <button class="ob-option" data-value="mixed">综合使用</button>
+        </div>
+      </div>
+      <!-- Slide 2: work duration -->
+      <div class="ob-slide" data-slide="2">
+        <div class="ob-emoji">&#9203;</div>
+        <h2>你希望多久提醒休息一次？</h2>
+        <div class="ob-options" data-key="interval">
+          <button class="ob-option" data-value="20">20 分钟（护眼推荐）</button>
+          <button class="ob-option" data-value="25">25 分钟（番茄钟）</button>
+          <button class="ob-option" data-value="45">45 分钟</button>
+          <button class="ob-option" data-value="60">60 分钟</button>
+        </div>
+      </div>
+      <!-- Slide 3: goal -->
+      <div class="ob-slide" data-slide="3">
+        <div class="ob-emoji">&#127793;</div>
+        <h2>你最想收获什么？</h2>
+        <div class="ob-options" data-key="goal">
+          <button class="ob-option" data-value="relax">缓解眼疲劳</button>
+          <button class="ob-option" data-value="improve">改善视力</button>
+          <button class="ob-option" data-value="habit">养成护眼习惯</button>
+        </div>
+      </div>
+      <!-- Slide 4: done -->
+      <div class="ob-slide" data-slide="4">
+        <div class="ob-emoji ob-check">&#10004;</div>
+        <h2>专属配置已就绪</h2>
+        <p id="ob-summary">已根据你的选择完成设置，随时可在「设置」中调整。</p>
+        <button class="btn btn-primary" id="ob-finish">进入应用</button>
+      </div>
+      <div class="ob-dots" id="ob-dots"></div>
+    </div>
+  </div>
+
+  <!-- Plan Editor Modal -->
+  <div class="tp-modal" id="plan-editor-modal">
+    <div class="tp-modal-card">
+      <button class="tp-modal-close" id="plan-editor-close" title="关闭">&times;</button>
+      <h3 id="plan-editor-title">新建计划</h3>
+      <div class="tp-form-row">
+        <label>计划名称</label>
+        <input type="text" id="pe-name" placeholder="例如：21天贝兹入门" maxlength="30">
+      </div>
+      <div class="tp-form-row">
+        <label>简介说明</label>
+        <textarea id="pe-desc" placeholder="用一两句话说明这个计划适合谁、重点练什么" maxlength="140"></textarea>
+      </div>
+      <div class="tp-form-row" style="display:flex;gap:12px;">
+        <div style="flex:1;">
+          <label>循环天数</label>
+          <input type="number" id="pe-cycle" min="1" max="90" value="7">
+        </div>
+        <div style="flex:1;">
+          <label>提醒间隔（分钟）</label>
+          <input type="number" id="pe-remind" min="5" max="240" step="5" value="90">
+        </div>
+        <div style="flex:1;">
+          <label>每日提醒上限</label>
+          <input type="number" id="pe-max" min="1" max="20" value="4">
+        </div>
+      </div>
+      <div class="tp-form-row">
+        <label>练习安排</label>
+        <div class="tp-mode-switch" id="pe-mode-switch">
+          <button type="button" class="tp-mode-btn active" data-mode="uniform">每天相同</button>
+          <button type="button" class="tp-mode-btn" data-mode="perDay">每天不同</button>
+        </div>
+        <div class="tp-hint" id="pe-mode-hint" style="margin-top:6px;">只填一次，自动应用到每一天。</div>
+      </div>
+      <div class="tp-days-editor" id="pe-days"></div>
+      <div class="tp-modal-actions">
+        <button class="btn btn-secondary" id="pe-cancel">取消</button>
+        <button class="btn btn-primary" id="pe-save">保存计划</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plan Import Modal -->
+  <div class="tp-modal" id="plan-import-modal">
+    <div class="tp-modal-card">
+      <button class="tp-modal-close" id="plan-import-close" title="关闭">&times;</button>
+      <h3>导入计划</h3>
+      <p class="tp-hint">把朋友分享的计划代码粘贴进来，或从 .eyeplan.json 文件导入。</p>
+      <div class="tp-form-row">
+        <label>分享代码</label>
+        <textarea id="pi-code" placeholder="把分享代码粘贴到这里..." style="min-height:110px;font-family:monospace;font-size:12px;"></textarea>
+      </div>
+      <div class="tp-modal-actions">
+        <button class="btn btn-secondary" id="pi-file">从文件导入</button>
+        <button class="btn btn-primary" id="pi-ok">导入</button>
+      </div>
+      <div class="tp-hint" id="pi-status" style="margin-top:10px;min-height:18px;"></div>
+    </div>
+  </div>
+
+  <!-- Plan Export Modal -->
+  <div class="tp-modal" id="plan-export-modal">
+    <div class="tp-modal-card">
+      <button class="tp-modal-close" id="plan-export-close" title="关闭">&times;</button>
+      <h3>导出计划</h3>
+      <p class="tp-hint">复制下面的分享代码，粘贴到微信/邮件发给朋友；也可以另存为 .eyeplan 文件。</p>
+      <div class="tp-form-row">
+        <label>分享代码</label>
+        <textarea id="px-code" readonly style="min-height:140px;font-family:monospace;font-size:12px;"></textarea>
+      </div>
+      <div class="tp-modal-actions">
+        <button class="btn btn-secondary" id="px-file">另存为文件</button>
+        <button class="btn btn-primary" id="px-copy">复制代码</button>
+      </div>
+      <div class="tp-hint" id="px-status" style="margin-top:10px;min-height:18px;"></div>
+    </div>
+  </div>
+
+  <!-- Feedback Modal -->
+  <div class="tp-modal" id="plan-feedback-modal">
+    <div class="tp-modal-card" style="max-width:460px;">
+      <button class="tp-modal-close" id="pf-close" title="关闭">&times;</button>
+      <h3>练完感受</h3>
+      <p class="tp-hint" id="pf-subtitle">用 30 秒记录一下当下的眼睛状态，帮你看到自己的进步。</p>
+      <div class="tp-slider-row">
+        <div class="tp-slider-label"><span>疲劳感</span><span id="pf-fatigue-v">2</span></div>
+        <input type="range" id="pf-fatigue" min="0" max="5" step="1" value="2">
+        <div class="tp-slider-ticks"><span>无</span><span>较重</span></div>
+      </div>
+      <div class="tp-slider-row">
+        <div class="tp-slider-label"><span>视野清晰度</span><span id="pf-clarity-v">3</span></div>
+        <input type="range" id="pf-clarity" min="0" max="5" step="1" value="3">
+        <div class="tp-slider-ticks"><span>模糊</span><span>非常清晰</span></div>
+      </div>
+      <div class="tp-slider-row">
+        <div class="tp-slider-label"><span>眼睛干涩</span><span id="pf-dryness-v">1</span></div>
+        <input type="range" id="pf-dryness" min="0" max="5" step="1" value="1">
+        <div class="tp-slider-ticks"><span>无</span><span>很干</span></div>
+      </div>
+      <div class="tp-form-row">
+        <label>备注（可选）</label>
+        <textarea id="pf-note" placeholder="今天光线、心情、其他感受..." maxlength="120"></textarea>
+      </div>
+      <div class="tp-modal-actions">
+        <button class="btn btn-secondary" id="pf-skip">跳过</button>
+        <button class="btn btn-primary" id="pf-save">保存反馈</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="training.js"></script>
+  <script src="reminder.js"></script>
+  <script src="landscape.js"></script>
+  <script src="guide.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="countdown.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# Dependencies and local caches
+node_modules/
+.tmp/
+.ebcache/
+
+# Electron build output (published separately as GitHub Release assets)
+dist/
+
+# Local user/runtime data
+*.log
+settings.json
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary smoke-test outputs
+screen-smoke-data/
+eye-care-smoke-data/
+/ink.exe
+
+.env
+.env.*
+*.pfx
+*.pem
+*.eyeplan

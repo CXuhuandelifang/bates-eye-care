@@ -1,0 +1,35 @@
+#rest-guide:not([hidden]) {
+  position: fixed; inset: 0; z-index: 99999; overflow: hidden; display: grid; place-items: center;
+  background: #eef4ec; color: #173f38; font-family: "Microsoft YaHei UI", sans-serif;
+  text-align: center; user-select: none;
+}
+#rest-guide canvas { position: absolute; bottom: 0; width: 100%; height: 58%; opacity: .62; mask-image: linear-gradient(transparent,#000 80%); }
+.rest-copy { position: relative; margin-bottom: 7vh; }
+.rest-label { font-size: clamp(15px,2.2vh,22px); letter-spacing: 3px; font-weight: 600; }
+.rest-label span { border-left: 1px solid #91aca0; margin-left: 18px; padding-left: 18px; letter-spacing: 1px; font-family: 'Segoe UI',sans-serif; }
+.rest-time { font: 500 clamp(52px,10vh,108px)/1.35 "Segoe UI",sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.rest-progress { display: flex; gap: 6px; margin: 1vh auto 2vh; max-width:65vw; justify-content: center; }
+.rest-progress i { height: 5px; width: 11vh; border-radius: 5px; background: linear-gradient(90deg,#357969 var(--fill),#cfdfd4 var(--fill)); }
+#rest-guide h1 { font: 700 clamp(28px,5vh,60px) "SimSun",serif; letter-spacing: .1em; margin: 0 0 2vh; }
+#rest-guide p { font-size: clamp(16px,2.7vh,30px); line-height: 1.8; margin: 0 auto; width: min(88vw,32em); }
+.rest-esc { position: absolute; bottom: 6vh; background: #fffff5e6; padding: 14px 24px; border-radius: 30px; font-size: 15px; }
+.rest-esc[data-confirm=true] { color: white; background: #1e584e; }
+.rest-esc kbd { border: 1px solid; border-radius: 5px; padding: 1px 6px; font: 600 14px "Segoe UI",sans-serif; margin: 0 3px; }
+
+.rest-source { color:#4a7065; font-size:clamp(13px,1.8vh,20px); margin:0 auto 1.8vh; max-width:78vw; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+.rest-action { display:block; margin:0 auto 1vh; height:14vh; width:auto; fill:none; stroke:#275f51; stroke-width:2.4; stroke-linejoin:round; stroke-linecap:round; }
+.rest-action .lid { transform-origin:60px 45px; animation:blink 3s infinite; }
+.rest-action .tilt { transform-origin:60px 82px; animation:sway 6s ease-in-out infinite; }
+.rest-action[data-action=cover] .left { transform:translateX(6px); }
+.rest-action[data-action=hands] .left { animation:rub 2.5s ease-in-out alternate infinite; }
+.rest-action[data-action=shift] .spot { animation:shift 4s ease-in-out infinite; }
+.rest-action .down { animation:drop 3s ease-in-out alternate infinite; }
+.rest-action .depth { animation:depth 6s ease-in-out alternate infinite; transform-origin:37px 57px; }
+@keyframes blink { 0%,72%,100% {transform:scaleY(1)} 84%,88% {transform:scaleY(.05)} }
+@keyframes sway { 25% {transform:rotate(-15deg)} 75% {transform:rotate(15deg)} }
+@keyframes rub { to {transform:translateX(9px)} }
+@keyframes shift { 25% {transform:translateX(-20px)} 75% {transform:translateX(20px)} }
+@keyframes drop { to {transform:translateY(8px)} }
+@keyframes depth { 60%,100% {transform:translate(23px,-31px) scale(.52)} }
+@media (prefers-reduced-motion:reduce) { .rest-action * { animation:none!important; } }
+@media (max-height:600px) { .rest-esc { bottom:3vh; padding:10px 20px; } }

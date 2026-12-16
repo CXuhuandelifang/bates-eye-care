@@ -1,0 +1,77 @@
+{
+  "name": "bates-eye-care",
+  "version": "1.3.1",
+  "description": "贤哥视力改善 - 基于贝兹法的护眼应用",
+  "main": "main.js",
+  "author": "贤哥视力改善",
+  "license": "MIT",
+  "productName": "贝兹护眼",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "build": "electron-builder --win nsis portable",
+    "prestart": "node build-ink.js",
+    "prebuild": "node build-ink.js",
+    "assets": "electron scripts/render-assets.cjs"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.xiange.bates-eye-care",
+    "productName": "贝兹护眼",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "reminder.js",
+      "styles.css",
+      "training.js",
+      "timer.js",
+      "icon.png",
+      "tray-icon.png",
+      "presbyopia_chart.pdf",
+      "block_letter_eye_chart.pdf",
+      "focus-overlay.html",
+      "wallpapers/**/*",
+      "ink.js",
+      "dashboard.js",
+      "landscape.js",
+      "rest.js",
+      "rest-preload.js",
+      "rest.html",
+      "rest.css",
+      "guide.js",
+      "countdown.js",
+      "voice/*.wav",
+      "LICENSE",
+      "NOTICE.md"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "nsis"
+        },
+        {
+          "target": "portable"
+        }
+      ]
+    },
+    "extraResources": [
+      "ink.exe"
+    ],
+    "asarUnpack": [
+      "wallpapers/**/*"
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CXuhuandelifang/bates-eye-care.git"
+  }
+}

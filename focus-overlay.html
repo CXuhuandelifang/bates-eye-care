@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>聚焦</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100vw; height: 100vh;
+      overflow: hidden;
+      background: transparent;
+      cursor: none;
+      user-select: none;
+    }
+    /* ===== Reading mode: two masks leaving a transparent band ===== */
+    #reading-layer { position: fixed; inset: 0; display: none; }
+    .mask {
+      position: absolute; left: 0; width: 100%;
+      background: var(--mask-color, #000);
+      opacity: var(--mask-opacity, 0.5);
+    }
+    #mask-top { top: 0; }
+    #mask-bottom { bottom: 0; }
+    /* Soft guide lines on the band edges */
+    .band-edge {
+      position: absolute; left: 0; width: 100%; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+      pointer-events: none;
+    }
+    /* ===== Cinema mode: vignette + optional letterbox ===== */
+    #cinema-layer { position: fixed; inset: 0; display: none; }
+    #vignette {
+      position: absolute; inset: 0;
+      background: radial-gradient(
+        ellipse var(--vig-w, 70%) var(--vig-h, 70%) at center,
+        transparent 0%,
+        transparent 40%,
+        var(--cinema-color, #000) 100%);
+      opacity: var(--cinema-opacity, 0.7);
+    }
+    .letterbox {
+      position: absolute; left: 0; width: 100%;
+      background: var(--cinema-color, #000);
+      opacity: 0.95;
+      display: none;
+    }
+    #lb-top { top: 0; }
+    #lb-bottom { bottom: 0; }
+  </style>
+</head>
+<body>
+  <div id="reading-layer">
+    <div class="mask" id="mask-top"></div>
+    <div class="mask" id="mask-bottom"></div>
+    <div class="band-edge" id="edge-top"></div>
+    <div class="band-edge" id="edge-bottom"></div>
+  </div>
+
+  <div id="cinema-layer">
+    <div id="vignette"></div>
+    <div class="letterbox" id="lb-top"></div>
+    <div class="letterbox" id="lb-bottom"></div>
+  </div>
+
+  <script>
+    const readingLayer = document.getElementById('reading-layer');
+    const cinemaLayer  = document.getElementById('cinema-layer');
+    const maskTop      = document.getElementById('mask-top');
+    const maskBottom   = document.getElementById('mask-bottom');
+    const edgeTop      = document.getElementById('edge-top');
+    const edgeBottom   = document.getElementById('edge-bottom');
+    const lbTop        = document.getElementById('lb-top');
+    const lbBottom     = document.getElementById('lb-bottom');
+    const root = document.documentElement;
+
+    let cfg = {
+      mode: 'reading',
+      bandHeight: 300,
+      maskColor: '#000000',
+      maskOpacity: 0.5,
+      cinemaColor: '#000000',
+      cinemaOpacity: 0.7,
+      vignetteSize: 70,
+      letterbox: false
+    };
+    let mouseY = window.innerHeight / 2;
+
+    function applyReadingBand() {
+      const h = cfg.bandHeight;
+      let top = mouseY - h / 2;
+      top = Math.max(0, Math.min(window.innerHeight - h, top));
+      const bottom = top + h;
+      maskTop.style.height = top + 'px';
+      maskBottom.style.top = bottom + 'px';
+      maskBottom.style.height = (window.innerHeight - bottom) + 'px';
+      edgeTop.style.top = top + 'px';
+      edgeBottom.style.top = bottom + 'px';
+    }
+
+    function render() {
+      root.style.setProperty('--mask-color', cfg.maskColor);
+      root.style.setProperty('--mask-opacity', cfg.maskOpacity);
+      root.style.setProperty('--cinema-color', cfg.cinemaColor);
+      root.style.setProperty('--cinema-opacity', cfg.cinemaOpacity);
+      root.style.setProperty('--vig-w', cfg.vignetteSize + '%');
+      root.style.setProperty('--vig-h', cfg.vignetteSize + '%');
+
+      if (cfg.mode === 'reading') {
+        readingLayer.style.display = 'block';
+        cinemaLayer.style.display = 'none';
+        applyReadingBand();
+      } else {
+        readingLayer.style.display = 'none';
+        cinemaLayer.style.display = 'block';
+        if (cfg.letterbox) {
+          const barH = Math.round(window.innerHeight * 0.12);
+          lbTop.style.display = 'block';
+          lbBottom.style.display = 'block';
+          lbTop.style.height = barH + 'px';
+          lbBottom.style.height = barH + 'px';
+        } else {
+          lbTop.style.display = 'none';
+          lbBottom.style.display = 'none';
+        }
+      }
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      mouseY = e.clientY;
+      if (cfg.mode === 'reading') applyReadingBand();
+    });
+
+    if (window.electronAPI && window.electronAPI.onFocusConfig) {
+      window.electronAPI.onFocusConfig((newCfg) => {
+        cfg = Object.assign(cfg, newCfg);
+        render();
+      });
+    }
+    render();
+  </script>
+</body>
+</html>
