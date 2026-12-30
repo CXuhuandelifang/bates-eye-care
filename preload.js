@@ -29,7 +29,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   startFocus: (cfg) => ipcRenderer.invoke('focus-start', cfg),
   updateFocus: (cfg) => ipcRenderer.invoke('focus-update', cfg),
   stopFocus: () => ipcRenderer.invoke('focus-stop'),
-  onFocusConfig: (callback) => ipcRenderer.on('focus-config', (e, cfg) => callback(cfg)),
   onFocusStopped: (callback) => ipcRenderer.on('focus-stopped', () => callback()),
   // Window shake reminder
   shakeWindow: (opts) => ipcRenderer.invoke('shake-window', opts),

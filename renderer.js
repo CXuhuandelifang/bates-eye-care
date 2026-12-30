@@ -1669,12 +1669,12 @@ const refreshTraining = (function initTraining() {
           ? p.description.replace('汇视和日光浴', '汇视') : p.description;
         const created = p.createdAt ? formatCreatedAt(p.createdAt) : '';
         return `
-          <div class="plan-card ${isActive ? 'active' : ''}" data-plan-id="${p.id}">
+          <div class="plan-card ${isActive ? 'active' : ''}" data-plan-id="${escapeHtml(p.id)}">
             <h4>${escapeHtml(p.name)}</h4>
             <div class="plan-card-desc">${escapeHtml(description || '（暂无简介）')}</div>
             <div class="plan-card-meta">
               <span>&#128197; ${p.cycleDays} 天循环</span>
-              <span>&#9203; 每 ${p.reminderMinutes} 分钟提醒</span>
+              <span>&#9203; 每 ${escapeHtml(p.reminderMinutes)} 分钟提醒</span>
               <span>&#128190; 首日 ${itemsToday} 项</span>
               ${created ? `<span>&#128221; 创建于 ${created}</span>` : ''}
             </div>
@@ -1890,7 +1890,7 @@ const refreshTraining = (function initTraining() {
         <select class="plan-item-ex">
           ${EXERCISE_KEYS.filter(k => k === it.exercise || Training.available(k)).map(k => `<option value="${k}" ${k === it.exercise ? 'selected' : ''}>${Training.available(k) ? EXERCISE_META[k].name : '日光浴（仅白天）'}</option>`).join('')}
         </select>
-        <input type="number" class="plan-item-dur" min="30" max="600" step="10" value="${it.duration}">
+        <input type="number" class="plan-item-dur" min="30" max="600" step="10" value="${escapeHtml(it.duration)}">
         <span style="font-size:12px;color:var(--text-light);">秒</span>
         <button class="tp-btn-mini" data-del-item="${dayIdxAttr ? dayIdxAttr.match(/\d+/)[0] + '-' : 'T-'}${ii}" style="color:#c62828;">删除</button>
       </div>

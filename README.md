@@ -1,4 +1,4 @@
-# 贝兹护眼 1.3.3
+# 贝兹护眼 1.3.4
 
 贝兹护眼是一款 Windows 桌面休息计时与练习引导工具。它会根据你的训练计划安排下一次休息，支持全屏引导、离线中文语音倒计时和桌面灰度模式。
 
@@ -53,12 +53,13 @@
 
 ## 开发与验证
 
-Windows 10/11 x64、Node.js 18+、.NET Framework 4.x 自带的 64 位 C# 编译器。安装版及便携版已包含灰度辅助程序，无需手动编译。
+Windows 10/11 x64、Node.js 22.12 或更高版本（推荐 24）、.NET Framework 4.x 自带的 64 位 C# 编译器。安装版及便携版已包含灰度辅助程序，无需手动编译。
 
 ```powershell
 git clone https://github.com/CXuhuandelifang/bates-eye-care.git
 cd bates-eye-care
 npm ci
+npm audit
 npm test
 npm start
 npm run build -- --publish never

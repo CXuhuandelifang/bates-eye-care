@@ -1,6 +1,6 @@
 {
   "name": "bates-eye-care",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "贝兹护眼 - 休息计时与练习引导",
   "main": "main.js",
   "author": "CXuwu + GPT",
@@ -15,8 +15,8 @@
     "assets": "electron scripts/render-assets.cjs"
   },
   "devDependencies": {
-    "electron": "^28.0.0",
-    "electron-builder": "^24.9.1"
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "com.xiange.bates-eye-care",
@@ -38,6 +38,7 @@
       "presbyopia_chart.pdf",
       "block_letter_eye_chart.pdf",
       "focus-overlay.html",
+      "focus-preload.js",
       "wallpapers/**/*",
       "ink.js",
       "dashboard.js",
@@ -73,5 +74,13 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/CXuhuandelifang/bates-eye-care.git"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "overrides": {
+    "tar@7": "8.2.3",
+    "semver@7": "7.8.6",
+    "minimatch@>=7 <11": "11.0.31"
   }
 }

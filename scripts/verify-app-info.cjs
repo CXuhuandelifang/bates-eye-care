@@ -49,5 +49,16 @@ app.whenReady().then(async () => {
     await shot('info-about-' + width);
     console.log(width,height,info,'PASS');
   }
+  // The focus mask needs to receive display settings, but no other app capabilities.
+  const focusReady = new Promise(resolve => app.once('browser-window-created', (_, focus) => {
+    focus.webContents.once('did-finish-load', () => resolve(focus));
+  }));
+  await run("electronAPI.startFocus({ mode: 'reading', bandHeight: 235, maskOpacity: 0 })");
+  const focus = await focusReady;
+  await wait(200);
+  assert.deepEqual(await focus.webContents.executeJavaScript('Object.keys(window.electronAPI)'), ['onFocusConfig']);
+  assert.equal(await focus.webContents.executeJavaScript('cfg.bandHeight'), 235);
+  await run('electronAPI.stopFocus()');
+  console.log('Focus overlay bridge PASS');
   app.quit();
 }).catch(error => { console.error(error); app.exit(1); });

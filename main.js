@@ -1,8 +1,27 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, Notification, nativeImage, globalShortcut, screen, powerMonitor } = require('electron');
 const path = require('path');
+const { pathToFileURL } = require('node:url');
+const mainPage = path.join(__dirname, 'index.html');
+
+// All app windows use local pages. Keep embedded documents out of the main IPC bridge.
+app.on('browser-window-created', (_, win) => {
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', event => event.preventDefault());
+});
+function handleMain(channel, handler) {
+  ipcMain.handle(channel, (event, ...args) => {
+    const frame = event.senderFrame;
+    if (!frame || event.sender !== mainWindow?.webContents ||
+        frame !== event.sender.mainFrame || frame.url !== pathToFileURL(mainPage).href) {
+      throw new Error('Only the main app page can invoke this operation');
+    }
+    return handler(event, ...args);
+  });
+}
+
 const { productName, version, author, license } = require('./package.json');
 const appInfo = { productName, version, author: typeof author === 'string' ? author : author.name, license };
-ipcMain.handle('app-info', () => appInfo);
+handleMain('app-info', () => appInfo);
 
 let mainWindow = null;
 let focusWindow = null;
@@ -19,8 +38,8 @@ const ink = require('./ink').createInk(app, state => {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('ink-state', state);
 });
 
-ipcMain.handle('ink-state', () => ink.state());
-ipcMain.handle('ink-set', (_, enabled) => ink.set(enabled));
+handleMain('ink-state', () => ink.state());
+handleMain('ink-set', (_, enabled) => ink.set(enabled));
 
 function settingsPath() { return path.join(app.getPath('userData'), 'settings.json'); }
 
@@ -67,6 +86,7 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
+      sandbox: true,
       nodeIntegration: false,
       backgroundThrottling: false,
       plugins: true
@@ -77,9 +97,9 @@ function createWindow() {
   // Surface renderer-side errors in the main process log. A single uncaught
   // exception at renderer top level silently kills every module defined after
   // it, so we need these visible rather than trapped in DevTools.
-  mainWindow.webContents.on('console-message', (e, level, message, line, sourceId) => {
-    if (level >= 2) {
-      console.error(`[renderer] ${message} (${sourceId}:${line})`);
+  mainWindow.webContents.on('console-message', ({ level, message, lineNumber, sourceId }) => {
+    if (level === 'warning' || level === 'error') {
+      console.error(`[renderer] ${message} (${sourceId}:${lineNumber})`);
     }
   });
   mainWindow.webContents.on('preload-error', (e, preloadPath, error) => {
@@ -94,7 +114,7 @@ function createWindow() {
     }
   });
 
-  mainWindow.loadFile(path.join(__dirname, 'index.html'));
+  mainWindow.loadFile(mainPage);
 
   const launchedAtBoot = process.argv.includes('--auto-launched');
   mainWindow.once('ready-to-show', () => {
@@ -215,7 +235,7 @@ function showReminder(item) {
 }
 
 // IPC handlers
-ipcMain.handle('notify', (event, opts) => {
+handleMain('notify', (event, opts) => {
   const o = opts || {};
   if (!settings.notification || !Notification.isSupported()) return false;
   const n = new Notification({
@@ -229,7 +249,7 @@ ipcMain.handle('notify', (event, opts) => {
   return true;
 });
 
-ipcMain.handle('get-settings', () => {
+handleMain('get-settings', () => {
   // Reflect the real OS state for autostart so the UI checkbox matches
   // what's actually written to HKCU\...\Run. Must pass the same path/args
   // used by applyAutoLaunch, or the readback won't match the registration.
@@ -240,7 +260,7 @@ ipcMain.handle('get-settings', () => {
   return { ...settings, settingsLoaded };
 });
 
-ipcMain.handle('update-settings', (event, newSettings) => {
+handleMain('update-settings', (event, newSettings) => {
   const next = normalizeSettings(newSettings, settings);
   persistSettings(next);
   if (next.autostart !== settings.autostart) applyAutoLaunch(next.autostart);
@@ -250,14 +270,13 @@ ipcMain.handle('update-settings', (event, newSettings) => {
   return settings;
 });
 
-ipcMain.handle('reminder-state', () => reminderClock && reminderClock.state());
-ipcMain.handle('training-schedule', (event, schedule) => {
-  if (event.sender !== mainWindow?.webContents) return;
+handleMain('reminder-state', () => reminderClock && reminderClock.state());
+handleMain('training-schedule', (event, schedule) => {
   reminderClock.setSchedule(schedule);
   publishReminderState();
 });
 
-ipcMain.handle('reminder-command', (event, command, item) => {
+handleMain('reminder-command', (event, command, item) => {
   if (!reminderClock) return null;
   if (command === 'rest') reminderClock.startRest(item);
   else if (command === 'toggle') reminderClock.toggle();
@@ -289,11 +308,11 @@ function applyAutoLaunch(enable) {
   }
 }
 
-ipcMain.handle('minimize-window', () => {
+handleMain('minimize-window', () => {
   if (mainWindow) mainWindow.minimize();
 });
 
-ipcMain.handle('toggle-maximize', () => {
+handleMain('toggle-maximize', () => {
   if (!mainWindow) return false;
   if (mainWindow.isMaximized()) {
     mainWindow.unmaximize();
@@ -303,7 +322,7 @@ ipcMain.handle('toggle-maximize', () => {
   return true;
 });
 
-ipcMain.handle('close-window', () => {
+handleMain('close-window', () => {
   if (mainWindow) mainWindow.close();
 });
 
@@ -313,7 +332,7 @@ const { execFile } = require('child_process');
 const { dialog } = require('electron');
 const fs = require('fs');
 
-ipcMain.handle('set-wallpaper', async (event, imagePath) => {
+handleMain('set-wallpaper', async (event, imagePath) => {
   return new Promise((resolve) => {
     let absPath = imagePath;
     if (!path.isAbsolute(imagePath)) {
@@ -340,7 +359,7 @@ ipcMain.handle('set-wallpaper', async (event, imagePath) => {
   });
 });
 
-ipcMain.handle('save-poster', async (event, dataUrl) => {
+handleMain('save-poster', async (event, dataUrl) => {
   const today = new Date().toISOString().split('T')[0];
   const result = await dialog.showSaveDialog(mainWindow, {
     title: '保存成就海报',
@@ -357,7 +376,7 @@ ipcMain.handle('save-poster', async (event, dataUrl) => {
   }
 });
 
-ipcMain.handle('select-wallpaper-file', async () => {
+handleMain('select-wallpaper-file', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
     title: '选择壁纸图片',
     filters: [{ name: '图片', extensions: ['jpg', 'jpeg', 'png', 'bmp'] }],
@@ -367,7 +386,7 @@ ipcMain.handle('select-wallpaper-file', async () => {
   return result.filePaths[0];
 });
 
-ipcMain.handle('get-wallpaper-path', () => {
+handleMain('get-wallpaper-path', () => {
   const base = __dirname.replace('app.asar', 'app.asar.unpacked');
   return path.join(base, 'wallpapers');
 });
@@ -391,8 +410,9 @@ function createFocusWindow(cfg) {
     hasShadow: false,
     fullscreenable: false,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'focus-preload.js'),
       contextIsolation: true,
+      sandbox: true,
       nodeIntegration: false
     }
   });
@@ -422,7 +442,7 @@ function stopFocus() {
   }
 }
 
-ipcMain.handle('focus-start', (event, cfg) => {
+handleMain('focus-start', (event, cfg) => {
   if (reminderClock?.rest) return false;
   if (focusWindow && !focusWindow.isDestroyed()) {
     focusWindow.webContents.send('focus-config', cfg);
@@ -434,21 +454,21 @@ ipcMain.handle('focus-start', (event, cfg) => {
   return true;
 });
 
-ipcMain.handle('focus-update', (event, cfg) => {
+handleMain('focus-update', (event, cfg) => {
   if (focusWindow && !focusWindow.isDestroyed()) {
     focusWindow.webContents.send('focus-config', cfg);
   }
   return true;
 });
 
-ipcMain.handle('focus-stop', () => {
+handleMain('focus-stop', () => {
   stopFocus();
   return true;
 });
 
 // ===== Window shake: gentle nudge as a dynamic rest reminder =====
 let shakeRunning = false;
-ipcMain.handle('shake-window', (event, opts) => {
+handleMain('shake-window', (event, opts) => {
   if (!mainWindow || mainWindow.isDestroyed() || shakeRunning) return false;
   // Only shake when the window is actually visible on screen
   if (!mainWindow.isVisible() || mainWindow.isMinimized()) return false;

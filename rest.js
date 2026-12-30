@@ -16,7 +16,7 @@ function createRestWindows(clock, publish) {
       alwaysOnTop: true, minimizable: false, movable: false,
       hasShadow: false, backgroundColor: '#eff4ec',
       webPreferences: {
-        contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,
+        contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false,
         preload: path.join(__dirname, 'rest-preload.js')
       }
     });
