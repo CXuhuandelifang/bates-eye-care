@@ -1,12 +1,14 @@
-# 贝兹护眼 1.3.1
+# 贝兹护眼 1.3.3
 
 贝兹护眼是一款 Windows 桌面休息计时与练习引导工具。它会根据你的训练计划安排下一次休息，支持全屏引导、离线中文语音倒计时和桌面灰度模式。
 
-[下载 Windows 版本](https://github.com/CXuhuandelifang/bates-eye-care/releases/latest) · [反馈问题](https://github.com/CXuhuandelifang/bates-eye-care/issues) · [MIT 许可证](LICENSE) · [素材说明](NOTICE.md)
+[下载 Windows 版](https://github.com/CXuhuandelifang/bates-eye-care/releases/latest) · [反馈问题](https://github.com/CXuhuandelifang/bates-eye-care/issues) · [MIT 许可证](LICENSE) · [素材说明](NOTICE.md)
 
 ## 快速开始
 
-在发布页下载带 Setup 的安装包或免安装的便携版。自行构建后，可运行 `dist/贝兹护眼 1.3.1.exe` 便携版，或使用 `dist/贝兹护眼 Setup 1.3.1.exe` 安装。若旧版仍在托盘中，请先从托盘菜单退出旧版。
+前往 [GitHub Releases](https://github.com/CXuhuandelifang/bates-eye-care/releases/latest)，在 Assets 中选择带 `Setup` 的安装版，或带 `Portable` 的便携版。升级前，请从系统托盘菜单退出旧版。
+
+在左侧栏底部查看版本号和开发者。点击这块区域可跳转到「设置 → 关于贝兹护眼」，查看并复制版本、署名和开源许可。最小化后，将鼠标悬停在托盘图标上也能看到版本和开发者。
 
 ## 首页
 
@@ -26,6 +28,12 @@
 - **普通模式** 到点提醒，点击通知才开始全屏引导。**强制模式** 到点直接开始。计划每日提醒上限仅统计自动到点次数，达到上限后仍可手动练习。
 - **倒计时结束** 后记录一次休息和一次练习，更新实际项目的勾选状态及累计时长。可在计划页补填练习感受。双按 Esc 提前结束不计入完成，未完成的项目会保留。
 - **没有启用计划或当天已做完** 时，按常规设置轮换六种练习。完成一项才轮到下一项。计划做完后次日自动进入下一天，也可以从计划页提前推进。还有未完成项目时，跨日保留该训练日的进度。
+
+## 昼夜安排与远眺时长
+
+- 按电脑本地时间，06:00 至 18:00 之前可以开始日光浴。其余时段练习列表与今日安排隐藏该项目，定时提醒、强制休息和自由轮换自动跳过。已经开始的练习正常结束。
+- 夜间有其他待办时按原顺序继续。只剩白天项目时，先用常规设置自由轮换，次日白天恢复未完成项。跳过不会打卡，也不会改写已保存的计划。
+- 远近交替把整轮的 50%、10%、10%、30% 依次留给看远、看近、交替和再次看远。1 分钟内两次看远分别为 30 秒和 18 秒。汇视练习最后 40% 的时间用于远望。各步按整秒分配，总时长不变。
 
 ## 强制练习语音
 
@@ -61,6 +69,7 @@ npm run build -- --publish never
 ~~~powershell
 $env:PACKAGED = "1"
 $env:REAL_TIME = "1"
+& .\node_modules\.bin\electron.cmd scripts/verify-app-info.cjs
 & .\node_modules\.bin\electron.cmd scripts/verify-charts.cjs
 & .\node_modules\.bin\electron.cmd scripts/verify-training.cjs
 & .\node_modules\.bin\electron.cmd scripts/verify-countdown.cjs

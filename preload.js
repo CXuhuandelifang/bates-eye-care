@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  getAppInfo: () => ipcRenderer.invoke('app-info'),
   inkState: () => ipcRenderer.invoke('ink-state'),
   setInk: enabled => ipcRenderer.invoke('ink-set', enabled),
   onInkState: callback => ipcRenderer.on('ink-state', (_, state) => callback(state)),

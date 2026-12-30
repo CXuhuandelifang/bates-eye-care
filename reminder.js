@@ -32,10 +32,12 @@
       this.deadline = this.settings.reminder ? now() + this.remaining * 1000 : null;
     }
     get interval() { return this.planInterval || this.settings.interval; }
-    setSchedule({ next, interval, limited }) {
+    setSchedule({ next, nightNext, interval, limited }) {
       const previous = this.interval;
       const wasLimited = this.limited;
       this.next = this.validItem(next) ? { ...next } : null;
+      this.nightNext = this.validItem(nightNext) && training.available(nightNext.exercise, 0)
+        ? { ...nightNext } : null;
       this.planInterval = this.next?.planId && Number.isInteger(interval) && interval >= 5 && interval <= 240
         ? interval : null;
       this.limited = !!(this.planInterval && limited);
@@ -49,7 +51,8 @@
         item.duration >= 20 && item.duration <= 600;
     }
     nextItem() {
-      return this.next || { exercise: training.keys[0], cursor: 0, duration: this.settings.breakDuration };
+      if (this.next && training.available(this.next.exercise, new Date(this.now()).getHours())) return this.next;
+      return this.nightNext || { exercise: training.keys[0], cursor: 0, duration: this.settings.breakDuration };
     }
     reschedule() {
       const paused = this.paused;
@@ -68,6 +71,7 @@
     }
     startRest(item = this.nextItem()) {
       if (!this.rest && this.validItem(item)) {
+        if (!training.available(item.exercise, new Date(this.now()).getHours())) item = this.nextItem();
         this.rest = { ...item, forced: this.settings.force, end: this.now() + item.duration * 1000 };
         this.deadline = null;
         this.escapeAt = null;

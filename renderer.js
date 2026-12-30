@@ -13,6 +13,27 @@ sidebarItems.forEach(item => {
   });
 });
 
+// Use the installed package metadata, also available to the HTTP preview.
+async function showAppInfo() {
+  const summary = document.getElementById('app-summary');
+  const about = document.getElementById('app-about');
+  if (!window.electronAPI && location.protocol === 'file:') return;
+  const info = window.electronAPI
+    ? await window.electronAPI.getAppInfo()
+    : await fetch('./package.json').then(response => response.json());
+  const author = typeof info.author === 'string' ? info.author : info.author.name;
+  document.querySelectorAll('[data-app-version]').forEach(el => el.textContent = 'v' + info.version);
+  document.querySelectorAll('[data-app-author]').forEach(el => el.textContent = author);
+  document.getElementById('app-license').textContent = info.license;
+  summary.hidden = about.hidden = false;
+  summary.addEventListener('click', () => {
+    document.querySelector('.sidebar-item[data-page="settings"]').click();
+    about.focus({ preventScroll: true });
+    about.scrollIntoView({ block: 'end' });
+  });
+}
+showAppInfo().catch(error => console.error('[app-info]', error));
+
 // ============ Window Controls ============
 document.getElementById('btn-minimize').addEventListener('click', () => {
   if (window.electronAPI) window.electronAPI.minimizeWindow();
@@ -175,6 +196,7 @@ document.querySelectorAll('.exercise-card').forEach(card => {
 });
 
 function startExercise(key) {
+  if (!Training.available(key)) return;
   const match = currentSchedule().pending?.find(slot => slot.exercise === key);
   if (match) return sendReminderCommand('rest', match);
   currentExercise = exercises[key];
@@ -189,6 +211,7 @@ let audioCtx = null;
 let currentSound = null;   // { name, nodes: [...], stop: fn }
 let immersiveTimer = null;
 let stepSeconds = 0;
+let immersiveEnds = [];
 
 const immersiveOverlay = document.getElementById('immersive-overlay');
 const immTitle = document.getElementById('immersive-title');
@@ -449,6 +472,7 @@ function startImmersive(key) {
   immersiveOverlay.style.display = 'flex';
   requestAnimationFrame(() => immersiveOverlay.classList.add('active'));
   immTitle.textContent = currentExercise.name;
+  immersiveEnds = Training.stepEnds(key, currentExercise.duration);
   currentStep = 0;
   showImmersiveStep();
   // Default to rain
@@ -456,8 +480,7 @@ function startImmersive(key) {
 }
 
 function stepLength() {
-  const seconds = currentExercise.duration / currentExercise.steps.length;
-  return Math.ceil((currentStep + 1) * seconds) - Math.ceil(currentStep * seconds);
+  return immersiveEnds[currentStep] - (immersiveEnds[currentStep - 1] || 0);
 }
 
 function showImmersiveStep() {
@@ -489,10 +512,7 @@ function updateCountdown() {
   const m = Math.floor(stepSeconds / 60);
   const s = stepSeconds % 60;
   immCountdown.textContent = m > 0 ? `${m}:${s.toString().padStart(2,'0')}` : `${s}`;
-  const totalSteps = currentExercise.steps.length;
-  const perStep = stepLength();
-  const stepProgress = 1 - stepSeconds / perStep;
-  const totalProgress = (currentStep + stepProgress) / totalSteps;
+  const totalProgress = (immersiveEnds[currentStep] - stepSeconds) / currentExercise.duration;
   immRingFg.setAttribute('stroke-dashoffset', RING_CIRC * (1 - totalProgress));
 }
 
@@ -1645,11 +1665,13 @@ const refreshTraining = (function initTraining() {
       listEl.innerHTML = plans.map(p => {
         const isActive = active && active.planId === p.id;
         const itemsToday = p.days && p.days[0] ? p.days[0].items.length : 0;
+        const description = p.builtin && !Training.available('sunning') && typeof p.description === 'string'
+          ? p.description.replace('汇视和日光浴', '汇视') : p.description;
         const created = p.createdAt ? formatCreatedAt(p.createdAt) : '';
         return `
           <div class="plan-card ${isActive ? 'active' : ''}" data-plan-id="${p.id}">
             <h4>${escapeHtml(p.name)}</h4>
-            <div class="plan-card-desc">${escapeHtml(p.description || '（暂无简介）')}</div>
+            <div class="plan-card-desc">${escapeHtml(description || '（暂无简介）')}</div>
             <div class="plan-card-meta">
               <span>&#128197; ${p.cycleDays} 天循环</span>
               <span>&#9203; 每 ${p.reminderMinutes} 分钟提醒</span>
@@ -1672,11 +1694,11 @@ const refreshTraining = (function initTraining() {
   }
 
   function renderBanner(completed = null) {
-    const { plan, active, slots, pending, done, next, interval, limited, count, limit } = currentSchedule();
+    const { plan, active, slots, pending, deferred, done, next, nightNext, interval, limited, count, limit } = currentSchedule();
     if (completed) feedbackSession = completed;
     if (feedbackSession?.startedAt !== active?.startedAt || feedbackSession?.day !== active?.currentDay)
       feedbackSession = null;
-    const schedule = { next, interval, limited };
+    const schedule = { next, nightNext, interval, limited };
     if (window.electronAPI) window.electronAPI.setSchedule(schedule).catch(showSettingsError);
     else if (browserReminderClock) renderReminderState(browserReminderClock.setSchedule(schedule));
     for (const button of document.querySelectorAll('[data-quick]')) {
@@ -1687,12 +1709,15 @@ const refreshTraining = (function initTraining() {
     }
     for (const card of document.querySelectorAll('.exercise-card[data-exercise]')) {
       const key = card.dataset.exercise;
+      card.hidden = !Training.available(key);
       const slot = pending?.find(slot => slot.exercise === key);
       card.querySelector('.duration').textContent = (slot ? '计划时长 · ' : '练习时长 · ') +
         Training.label(slot?.duration ?? exercises[key].duration);
     }
     const detail = exercises[next.exercise].name + ' · ' + Training.label(next.duration);
-    const source = next.planId ? plan.name + ' · 第 ' + next.day + ' 天' : plan ? '今日计划已完成 · 自由轮换' : '自由轮换';
+    const source = next.planId ? plan.name + ' · 第 ' + next.day + ' 天'
+      : deferred ? '剩余项目留到白天 · 自由轮换'
+      : plan ? '今日计划已完成 · 自由轮换' : '自由轮换';
     document.getElementById('next-exercise').textContent = '下次练习 · ' + detail;
     document.getElementById('next-exercise').title = source + ' · ' + detail;
     document.getElementById('timer-detail').textContent = source + ' · ' + detail;
@@ -1706,13 +1731,14 @@ const refreshTraining = (function initTraining() {
     bannerEl.style.display = 'block';
     bannerEl.innerHTML = `
       <h3>${escapeHtml(plan.name)} · 第 ${active.currentDay}/${plan.cycleDays} 天</h3>
-      <div class="progress">已完成 ${done.length} / ${slots.length} 项 · ${
+      <div class="progress">已完成 ${done.length} / ${slots.length} 项 · ${deferred && pending.length ? deferred + ' 项留到白天 · ' : ''}${
+        !pending.length && deferred ? '剩余项目留到白天，夜间使用自由轮换' :
         !pending.length ? '本日计划已完成，明天自动进入下一天' :
         limited ? '今日提醒已达上限，可点击下方项目继续' :
         '下次练习为' + exercises[next.exercise].name + ' · 每 ' + interval + ' 分钟提醒，今日已提醒 ' + count + ' / ' + limit + ' 次'
       }</div>
       <div class="today-items">
-        ${slots.map(it => `
+        ${slots.filter(it => Training.available(it.exercise)).map(it => `
           <button class="today-item ${done.includes(it.index) ? 'done' : ''}" data-idx="${it.index}" ${done.includes(it.index) ? 'disabled' : ''}>
             <span>${done.includes(it.index) ? '✓' : '▷'}</span>
             <span>${exercises[it.exercise].name}</span>
@@ -1720,7 +1746,7 @@ const refreshTraining = (function initTraining() {
           </button>`).join('')}
       </div>
       ${feedbackSession ? '<button class="btn btn-secondary" id="banner-feedback">记录练习感受</button>' : ''}
-      ${!pending.length ? '<button class="btn btn-secondary" id="banner-finish-day">提前进入下一天</button>' : ''}
+      ${!pending.length && !deferred ? '<button class="btn btn-secondary" id="banner-finish-day">提前进入下一天</button>' : ''}
     `;
   }
 
@@ -1794,8 +1820,8 @@ const refreshTraining = (function initTraining() {
   function finishDay() {
     const active = getActivePlan();
     if (!active) return;
-    const { plan, pending } = currentSchedule();
-    if (!plan || pending.length) return;
+    const { plan, pending, deferred } = currentSchedule();
+    if (!plan || pending.length || deferred) return;
     setActivePlan({ ...active, currentDay: active.currentDay % plan.cycleDays + 1, startedAt: Date.now() });
     renderList();
   }
@@ -1862,7 +1888,7 @@ const refreshTraining = (function initTraining() {
     return items.map((it, ii) => `
       <div class="plan-item-row" ${dayIdxAttr} data-idx="${ii}">
         <select class="plan-item-ex">
-          ${EXERCISE_KEYS.map(k => `<option value="${k}" ${k === it.exercise ? 'selected' : ''}>${EXERCISE_META[k].name}</option>`).join('')}
+          ${EXERCISE_KEYS.filter(k => k === it.exercise || Training.available(k)).map(k => `<option value="${k}" ${k === it.exercise ? 'selected' : ''}>${Training.available(k) ? EXERCISE_META[k].name : '日光浴（仅白天）'}</option>`).join('')}
         </select>
         <input type="number" class="plan-item-dur" min="30" max="600" step="10" value="${it.duration}">
         <span style="font-size:12px;color:var(--text-light);">秒</span>
@@ -2167,6 +2193,16 @@ const refreshTraining = (function initTraining() {
     pendingFeedback = null;
   });
 
+  let daytime = Training.available('sunning');
+  function refreshPeriod() {
+    const now = Training.available('sunning');
+    if (daytime === now) return;
+    daytime = now;
+    renderList();
+    if (editingPlan) renderDays();
+  }
+  setInterval(refreshPeriod, 1000);
+  window.addEventListener('focus', refreshPeriod);
   seedBuiltinPlans();
   renderList();
   return renderBanner;

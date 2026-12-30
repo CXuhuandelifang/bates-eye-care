@@ -34,6 +34,20 @@ body:has(.chart-page-overlay[open]) :is(.brand, .titlebar) { -webkit-app-region:
 .sidebar-item:hover { background:#e1ebe4; }
 .sidebar-item.active { color:white; background:#245f50; font-weight:600; }
 .sidebar-item[data-page=settings] { margin-top:auto; }
+#app-summary {
+  flex:none; margin:4px 5px 0; padding:10px 6px 0; border-top:1px solid #d6e3da;
+  color:#566f65; font-size:12px; line-height:1.75; text-align:left;
+}
+#app-summary span { display:flex; align-items:baseline; justify-content:space-between; gap:5px; white-space:nowrap; }
+#app-summary b { color:var(--green-dark); font-weight:500; text-align:right; white-space:normal; overflow-wrap:anywhere; }
+#app-summary:hover b { color:var(--green-mid); text-decoration:underline; text-underline-offset:3px; }
+[data-app-version] { font-variant-numeric:tabular-nums; }
+#app-about { outline:none; scroll-margin-bottom:20px; }
+#app-about dl div:last-child { padding-bottom:0; }
+#app-about dl div { display:flex; justify-content:space-between; padding:13px 0; gap:16px; }
+#app-about dl div + div { border-top:1px solid var(--line); }
+#app-about dt { color:var(--text-light); flex:none; }
+#app-about dd { color:var(--green-dark); overflow-wrap:anywhere; user-select:text; }
 .nav-divider { height:1px; flex:none; background:#d6e3da; margin:12px 15px; }
 .content { flex:1; min-width:0; overflow:auto; margin-top:34px; padding:6px clamp(22px,3.4vw,56px) 30px; }
 .page { max-width:1120px; margin:auto; }
@@ -115,6 +129,7 @@ body:has(.chart-page-overlay[open]) :is(.brand, .titlebar) { -webkit-app-region:
 .exercise-card .card-illustration,.knowledge-card .k-icon { background:#edf5f0; }
 @media(max-width:940px) {
   .sidebar { padding-inline:11px; }
+  #app-summary { margin-inline:0; padding-inline:3px; }
   .brand { font-size:18px; gap:7px; }
   .brand svg { width:31px; }
   .sidebar-item { padding-left:16px; }
@@ -136,6 +151,7 @@ body:has(.chart-page-overlay[open]) :is(.brand, .titlebar) { -webkit-app-region:
   .daily { padding-block:12px; }
 }
 @media(max-height:625px) {
+  .sidebar { gap:3px; padding-bottom:12px; }
   .content { padding-block:0 10px; }
   .home-head { margin-bottom:10px; }
   .page h2 { font-size:22px; }

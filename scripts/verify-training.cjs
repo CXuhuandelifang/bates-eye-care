@@ -65,7 +65,9 @@ app.whenReady().then(async()=>{
   await later(500);
   assert.equal(clock.nextItem().duration,40);
   await click('#setting-force');
-  await later(700);
+  // A cold start can take longer than the normal fullscreen transition.
+  for (let i = 0; i < 60 && !rest()?.isFullScreen(); i++) await later(100);
+  await later(250);
   assert.equal(clock.rest.exercise,'distance');
   const w=rest();
   assert.deepEqual(w.getBounds(),screen.getPrimaryDisplay().bounds);
@@ -88,17 +90,17 @@ app.whenReady().then(async()=>{
   assert.equal(clock.rest.duration,40);
   if (process.env.REAL_TIME) {
     win.hide();
-    for(const step of ['望向远方','看看近处','远近交替','再看远处']) {
+    for(const [step,ms] of [['望向远方',20000],['看看近处',4000],['远近交替',4000],['再看远处',12000]]) {
       const actual = await rest().webContents.executeJavaScript("document.querySelector('h1').innerText");
       console.log('step',actual);
       assert.equal(actual,step);
-      await later(10000);
+      await later(ms);
     }
     await later(500);
     assert.ok(!rest());
     win.show();
   } else {
-    clock.rest.end=Date.now()+15500;
+    clock.rest.end=Date.now()+14000;
     await later(450);
     assert.equal(await rest().webContents.executeJavaScript("document.querySelector('h1').innerText"),'远近交替');
     await finish();
@@ -135,6 +137,30 @@ app.whenReady().then(async()=>{
   await later(300);
   assert.equal(clock.interval,25);
   assert.equal(clock.nextItem().exercise,'distance');
+  // Change only the isolated renderer's notion of the hour, never the OS clock.
+  const hour = async h => {
+    await run('Date.prototype.getHours = () => ' + h + '; window.dispatchEvent(new Event("focus")); true;');
+    await later(250);
+  };
+  await hour(17);
+  await click('.plan-card:nth-child(3) [data-act="start"]');
+  await later(250);
+  assert.equal(await run('currentSchedule().next.exercise'),'sunning');
+  await hour(18);
+  assert.equal(await run('currentSchedule().next.exercise'),'centralization');
+  assert.equal(clock.nextItem().exercise,'centralization');
+  assert.equal(await run("document.getElementById('page-training').innerText.includes('日光浴')"),false);
+  assert.equal(await run("document.querySelector('.today-item').dataset.idx"),'1');
+  await nav('exercises');
+  assert.equal(await run("document.querySelector('[data-exercise=sunning]').getClientRects().length"),0);
+  await click('[data-exercise=sunning]');
+  assert.equal(await run("currentExercise === null"),true);
+  await click('[data-exercise=distance]');
+  assert.equal(await run("document.getElementById('immersive-countdown').textContent"),'1:00');
+  await click('#immersive-close');
+  await hour(6);
+  assert.equal(await run("document.querySelector('[data-exercise=sunning]').getClientRects().length"),1);
+  assert.equal(await run('currentSchedule().next.exercise'),'sunning');
   console.log('LINK PASS');
   app.quit();
 }).catch(error=>{console.error(error);app.exit(1)});

@@ -47,6 +47,9 @@
     [key, { name, duration, steps: steps.map(([action, title, tip]) =>
       ({ action, title, tip, emoji: symbols[action], text: title + '\n' + tip })) }]));
   const keys = Object.keys(exercises);
+  function available(key, hour = new Date().getHours()) {
+    return key !== 'sunning' || (hour >= 6 && hour < 18);
+  }
   const clamp = (v, min, max, fallback) => Number.isFinite(+v) && +v > 0
     ? Math.max(min, Math.min(max, Math.round(+v))) : fallback;
   const itemSeconds = item => clamp(item.duration, 30, 600, exercises[item.exercise].duration);
@@ -68,13 +71,19 @@
 
   // A completion belongs to an activation, a plan day and a specific slot.
   // Avoid matching by title, which would credit the wrong repeated exercise.
-  function schedule(storage, date, breakDuration) {
+  function schedule(storage, date, breakDuration, hour = new Date().getHours()) {
     const cursor = Math.max(0, parseInt(storage.getItem('rest-rotation'), 10) || 0);
-    const rotation = { exercise: keys[cursor % keys.length], cursor, duration: breakDuration };
+    // Keep the saved cursor until an eligible exercise actually finishes.
+    const rotate = offset => ({
+      exercise: keys[(cursor + offset) % keys.length], cursor: cursor + offset, duration: breakDuration
+    });
+    const dayRotation = rotate(0);
+    const nightRotation = available(dayRotation.exercise, 0) ? dayRotation : rotate(1);
+    const rotation = available(dayRotation.exercise, hour) ? dayRotation : nightRotation;
     const active = read(storage, 'active-plan', null);
     const plans = read(storage, 'training-plans', []);
     const plan = active && Array.isArray(plans) && plans.find(p => p.id === active.planId);
-    if (!validPlan(plan)) return { next: rotation };
+    if (!validPlan(plan)) return { next: rotation, nightNext: nightRotation };
 
     const key = 'training-progress-' + plan.id;
     let progress = read(storage, key, null);
@@ -112,8 +121,12 @@
       planId: plan.id, planName: plan.name, startedAt: active.startedAt,
       day: progress.day, index, exercise: it.exercise, duration: itemSeconds(it)
     }));
-    const pending = slots.filter(slot => !progress.done.includes(slot.index));
-    return { plan, active, slots, pending, done: progress.done, next: pending[0] || rotation,
+    const unfinished = slots.filter(slot => !progress.done.includes(slot.index));
+    const pending = unfinished.filter(slot => available(slot.exercise, hour));
+    const deferred = unfinished.length - pending.length;
+    // Also send a fallback for the instant the clock crosses 18:00 before the UI refreshes.
+    const nightNext = unfinished.find(slot => available(slot.exercise, 0)) || nightRotation;
+    return { plan, active, slots, pending, deferred, done: progress.done, next: pending[0] || rotation, nightNext,
       interval: pending.length ? clamp(plan.reminderMinutes, 5, 240, 25) : null,
       limited: pending.length > 0 && count >= limit, count, limit };
   }
@@ -128,8 +141,10 @@
     const prior = read(storage, key, {});
     storage.setItem(key, JSON.stringify({ date, count: prior.date === date ? prior.count + 1 : 1 }));
   }
-  function complete(storage, date, session) {
-    const view = schedule(storage, date, session.duration);
+  function complete(storage, date, session, hour = new Date().getHours()) {
+    // Credit an exercise that crossed a time boundary using its original start time.
+    const started = session.end && new Date(session.end - session.duration * 1000);
+    const view = schedule(storage, date, session.duration, started ? started.getHours() : hour);
     if (session.planId) {
       if (!view.pending?.some(slot => sameItem(slot, session))) return false;
       const key = 'training-progress-' + session.planId;
@@ -142,13 +157,27 @@
     }
     return true;
   }
+  // Round cumulative boundaries so even odd durations add up to the exact timer.
+  const stepWeights = { distance: [5, 1, 1, 3], centralization: [3, 3, 3, 3, 8] };
+  function stepEnds(key, duration) {
+    const weights = stepWeights[key] || exercises[key].steps.map(() => 1);
+    const total = weights.reduce((sum, n) => sum + n, 0);
+    let cumulative = 0;
+    return weights.map(weight => {
+      cumulative += weight;
+      return Math.ceil(duration * cumulative / total);
+    });
+  }
   function stepAt(key, duration, seconds) {
     const steps = exercises[key].steps;
     const elapsed = Math.max(0, Math.min(duration, duration - seconds));
-    const index = Math.min(steps.length - 1, Math.floor(elapsed * steps.length / duration));
-    return { ...steps[index], index, count: steps.length, progress: elapsed * steps.length / duration };
+    const ends = stepEnds(key, duration);
+    const index = elapsed === duration ? steps.length - 1 : ends.findIndex(end => elapsed < end);
+    const start = ends[index - 1] || 0;
+    const progress = index + (elapsed - start) / (ends[index] - start);
+    return { ...steps[index], index, count: steps.length, progress };
   }
-  const api = { exercises, keys, label, validPlan, schedule, sameItem, countReminder, complete, stepAt };
+  const api = { exercises, keys, available, label, validPlan, schedule, sameItem, countReminder, complete, stepEnds, stepAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Training = api;
 })(typeof window !== 'undefined' ? window : globalThis);

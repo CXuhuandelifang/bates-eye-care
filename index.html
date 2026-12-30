@@ -495,6 +495,7 @@
     }
 
     /* Exercise cards with illustration */
+    .exercise-card[hidden] { display: none; }
     .exercise-card {
       background: white;
       border-radius: 12px;
@@ -1085,6 +1086,10 @@
       <button class="sidebar-item" data-page="wallpaper" data-icon="image">绿色壁纸</button>
       <button class="sidebar-item" data-page="knowledge" data-icon="book">护眼知识</button>
       <button class="sidebar-item" data-page="settings" data-icon="settings">设置</button>
+      <button type="button" id="app-summary" aria-controls="app-about" title="查看关于贝兹护眼" hidden>
+        <span>版本 <b data-app-version></b></span>
+        <span>开发者 <b data-app-author></b></span>
+      </button>
     </nav>
     <main class="content">
       <div class="page active" id="page-home">
@@ -1166,7 +1171,7 @@
             <p>注视一个小点，体会中央清楚、周边模糊的自然状态。</p>
             <div class="duration">建议时长：2-3分钟</div>
           </div>
-          <div class="exercise-card" data-exercise="sunning">
+          <div class="exercise-card" data-exercise="sunning" hidden>
             <div class="card-illustration">
               <svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="14" fill="#fff9c4" stroke="#ff9800" stroke-width="2"/><path d="M40 18v8M40 54v8M18 40h8M54 40h8M25 25l5.5 5.5M49.5 49.5l5.5 5.5M55 25l-5.5 5.5M30.5 49.5l-5.5 5.5" stroke="#ff9800" stroke-width="2" stroke-linecap="round"/><path d="M28 62c0 0 5 6 12 6s12-6 12-6" stroke="#4a7c23" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M32 58l-1 3M48 58l1 3" stroke="#4a7c23" stroke-width="1.5" stroke-linecap="round"/></svg>
             </div>
@@ -1599,6 +1604,14 @@
             <label style="color:var(--text-light);font-size:12px;">&#9432; Electron 应用通常有 4 个进程（主进程、渲染、GPU、工具），属正常现象。</label>
           </div>
         </div>
+        <section id="app-about" class="settings-group" tabindex="-1" aria-labelledby="app-about-title" hidden>
+          <h3 id="app-about-title">关于贝兹护眼</h3>
+          <dl>
+            <div><dt>当前版本</dt><dd data-app-version></dd></div>
+            <div><dt>开发者</dt><dd data-app-author></dd></div>
+            <div><dt>开源许可</dt><dd id="app-license"></dd></div>
+          </dl>
+        </section>
       </div>
     </main>
   </div>

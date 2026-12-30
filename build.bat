@@ -40,8 +40,8 @@ if %errorlevel% neq 0 (
 echo.
 echo ========================================
 echo   打包完成！
-echo   安装包位置: dist\贝兹护眼 Setup 1.3.1.exe
-echo   便携版位置: dist\贝兹护眼 1.3.1.exe
+echo   安装包位置: dist\贝兹护眼 Setup 1.3.3.exe
+echo   便携版位置: dist\贝兹护眼 1.3.3.exe
 echo ========================================
 echo.
 pause

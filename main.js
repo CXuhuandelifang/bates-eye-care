@@ -1,5 +1,8 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, Notification, nativeImage, globalShortcut, screen, powerMonitor } = require('electron');
 const path = require('path');
+const { productName, version, author, license } = require('./package.json');
+const appInfo = { productName, version, author: typeof author === 'string' ? author : author.name, license };
+ipcMain.handle('app-info', () => appInfo);
 
 let mainWindow = null;
 let focusWindow = null;
@@ -151,7 +154,7 @@ function createTray() {
     }
   ]);
 
-  tray.setToolTip('贝兹护眼 - 守护你的视力');
+  tray.setToolTip(productName + ' v' + version + '\n开发者　' + appInfo.author);
   tray.setContextMenu(trayMenu);
 
   tray.on('double-click', () => {

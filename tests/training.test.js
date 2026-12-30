@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { keys, schedule, complete, countReminder, stepAt } = require('../training');
+const { keys, schedule, complete, countReminder, stepEnds, stepAt } = require('../training');
 
 const today = '2026-12-15', tomorrow = '2026-12-16';
 function setup() {
@@ -11,7 +11,7 @@ function setup() {
       { items: [{ exercise:'palming', duration:500 }] }] };
   store.setItem('training-plans', JSON.stringify([plan]));
   store.setItem('active-plan', JSON.stringify({planId:'a',startedAt:1,currentDay:1}));
-  return { store, plan, view: (date=today) => schedule(store,date,45) };
+  return { store, plan, view: (date=today) => schedule(store,date,45,12) };
 }
 
 test('rotation visits every exercise once and advances only on completion', () => {
@@ -22,8 +22,8 @@ test('rotation visits every exercise once and advances only on completion', () =
     assert.equal(s.exercise,key);
     assert.equal(s.duration,45);
     assert.deepEqual(s,view().next);
-    assert.ok(complete(store,today,s));
-    assert.equal(complete(store,today,s),false);
+    assert.ok(complete(store,today,s,12));
+    assert.equal(complete(store,today,s,12),false);
   }
   assert.equal(view().next.exercise,keys[0]);
 });
@@ -122,4 +122,76 @@ test('an in-flight exercise keeps its original duration and slot across schedule
   assert.equal(clock.state().rest.index,1);
   clock.escape(false);
   assert.equal(clock.escape(false).seconds,7200);
+});
+
+test('night rotation skips sunning without consuming the next exercise twice', () => {
+  const { store } = setup();
+  store.setItem('active-plan','null');
+  store.setItem('rest-rotation',String(keys.indexOf('sunning')));
+  const at = hour => schedule(store,today,60,hour).next;
+  for (const hour of [6,17]) assert.equal(at(hour).exercise,'sunning');
+  for (const hour of [18,23,0,5]) assert.equal(at(hour).exercise,'blinking');
+  assert.equal(at(6).exercise,'sunning');
+  const blink = at(5);
+  assert.ok(complete(store,today,{ ...blink, end: new Date(2026,11,19,6,0,30).getTime() },6));
+  assert.equal(at(6).exercise,'distance');
+});
+
+test('a night plan keeps original slot IDs, defers sunning and resumes in daylight', () => {
+  const { store,plan } = setup();
+  plan.days[0].items = [{exercise:'sunning',duration:90},{exercise:'distance',duration:60}];
+  store.setItem('training-plans',JSON.stringify([plan]));
+  const night = () => schedule(store,today,45,18);
+  assert.equal(night().next.index,1);
+  assert.equal(night().interval,90);
+  assert.ok(complete(store,today,night().next,18));
+  assert.equal(night().deferred,1);
+  assert.equal(night().next.exercise,'blinking');
+  assert.equal(night().interval,null);
+  assert.deepEqual(night().done,[1]);
+  const morning = schedule(store,tomorrow,45,6);
+  assert.equal(morning.next.index,0);
+  assert.equal(morning.next.exercise,'sunning');
+  assert.deepEqual(morning.done,[1]);
+});
+
+test('18:00 deadline and stale manual calls cannot start sunning', () => {
+  const { store,plan } = setup();
+  plan.days[0].items[0].exercise='sunning';
+  store.setItem('training-plans',JSON.stringify([plan]));
+  const day = schedule(store,today,45,17);
+  let now = new Date(2026,11,19,16,30).getTime();
+  for (const force of [false,true]) {
+    const events = [];
+    const clock = new ReminderClock({force},(kind,item)=>events.push(item.exercise),()=>now);
+    clock.setSchedule(day);
+    assert.equal(clock.nextItem().exercise,'sunning');
+    now += 90*60000;
+    clock.tick();
+    assert.deepEqual(events,force ? ['distance'] : ['distance','distance']);
+    if (!force) clock.startRest(day.next);
+    assert.equal(clock.rest.index,1);
+    now -= 90*60000;
+  }
+});
+
+test('distance devotes 80% to far gaze, and centralization ends with a longer gaze', () => {
+  assert.deepEqual(stepEnds('distance',60),[30,36,42,60]);
+  assert.deepEqual(stepEnds('distance',120),[60,72,84,120]);
+  assert.deepEqual(stepEnds('centralization',60),[9,18,27,36,60]);
+  assert.deepEqual(stepEnds('centralization',150),[23,45,68,90,150]);
+  for (const duration of [20,30,35,40,59,60,120,599,600]) {
+    for (const key of keys) {
+      const ends = stepEnds(key,duration);
+      assert.equal(ends.at(-1),duration);
+      let last = -1;
+      for (let elapsed=0; elapsed<=duration; elapsed++) {
+        const step = stepAt(key,duration,duration-elapsed);
+        assert.ok(step.progress > last);
+        assert.equal(step.index,Math.min(ends.length-1,ends.filter(x=>x<=elapsed).length));
+        last = step.progress;
+      }
+      assert.equal(last,ends.length);
+    }
+  }
 });

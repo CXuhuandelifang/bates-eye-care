@@ -1,9 +1,9 @@
 {
   "name": "bates-eye-care",
-  "version": "1.3.1",
-  "description": "贤哥视力改善 - 基于贝兹法的护眼应用",
+  "version": "1.3.3",
+  "description": "贝兹护眼 - 休息计时与练习引导",
   "main": "main.js",
-  "author": "贤哥视力改善",
+  "author": "CXuwu + GPT",
   "license": "MIT",
   "productName": "贝兹护眼",
   "scripts": {
